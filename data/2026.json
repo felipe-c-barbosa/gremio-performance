@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "team": "Grêmio",
-  "updatedAt": "2026-11-27T21:49:18.909Z",
+  "updatedAt": "2026-12-02T11:34:42.773Z",
   "source": "https://raw.githubusercontent.com/openfootball/south-america/master/brazil/2026_br1.txt + ge.globo.com (jogos API)",
   "rounds": [
     {
@@ -507,20 +507,34 @@
       "tablePosition": 16,
       "elo": 999.22,
       "leagueAveragePoints": 49.63
+    },
+    {
+      "round": 37,
+      "date": "2026-11-29",
+      "opponent": "SC Corinthians Paulista",
+      "homeAway": "A",
+      "scoreFor": 1,
+      "scoreAgainst": 3,
+      "result": "L",
+      "pointsGained": 0,
+      "accumulatedPoints": 41,
+      "tablePosition": 18,
+      "elo": 989.02,
+      "leagueAveragePoints": 51.16
     }
   ],
   "summary": {
-    "played": 36,
+    "played": 37,
     "wins": 10,
     "draws": 11,
-    "losses": 15,
-    "goalsFor": 40,
-    "goalsAgainst": 47,
+    "losses": 16,
+    "goalsFor": 41,
+    "goalsAgainst": 50,
     "points": 41,
     "finalPosition": null,
-    "pointsPercentage": 38,
-    "averageElo": 999.45,
-    "eloCovered": 36,
-    "finalElo": 999.22
+    "pointsPercentage": 36.9,
+    "averageElo": 999.16,
+    "eloCovered": 37,
+    "finalElo": 989.02
   }
 }
