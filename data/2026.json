@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "team": "Grêmio",
-  "updatedAt": "2026-12-02T11:34:42.773Z",
+  "updatedAt": "2026-12-04T21:22:50.051Z",
   "source": "https://raw.githubusercontent.com/openfootball/south-america/master/brazil/2026_br1.txt + ge.globo.com (jogos API)",
   "rounds": [
     {
@@ -521,20 +521,34 @@
       "tablePosition": 18,
       "elo": 989.02,
       "leagueAveragePoints": 51.16
+    },
+    {
+      "round": 38,
+      "date": "2026-12-02",
+      "opponent": "Mirassol FC",
+      "homeAway": "H",
+      "scoreFor": 1,
+      "scoreAgainst": 0,
+      "result": "W",
+      "pointsGained": 3,
+      "accumulatedPoints": 44,
+      "tablePosition": 14,
+      "elo": 1000.35,
+      "leagueAveragePoints": 52.42
     }
   ],
   "summary": {
-    "played": 37,
-    "wins": 10,
+    "played": 38,
+    "wins": 11,
     "draws": 11,
     "losses": 16,
-    "goalsFor": 41,
+    "goalsFor": 42,
     "goalsAgainst": 50,
-    "points": 41,
-    "finalPosition": null,
-    "pointsPercentage": 36.9,
-    "averageElo": 999.16,
-    "eloCovered": 37,
-    "finalElo": 989.02
+    "points": 44,
+    "finalPosition": 14,
+    "pointsPercentage": 38.6,
+    "averageElo": 999.2,
+    "eloCovered": 38,
+    "finalElo": 1000.35
   }
 }
