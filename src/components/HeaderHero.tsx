@@ -1,37 +1,85 @@
 import type { SeasonData } from "@/lib/types";
-import { formatDateTimePt, latestRoundAcross } from "@/lib/data";
+import {
+  CURRENT_SEASON_YEAR,
+  EXCLUDED_YEARS,
+  formatDateTimePt,
+  formatHistoricalYearsList,
+  latestRoundAcross,
+  latestRoundOfSeason,
+} from "@/lib/data";
 
 type Props = {
   seasons: SeasonData[];
 };
 
 export function HeaderHero({ seasons }: Props) {
-  const s2026 = seasons.find((s) => s.year === 2026);
+  const current = seasons.find((s) => s.year === CURRENT_SEASON_YEAR);
+  const currentRound = latestRoundOfSeason(current);
+  const isPreSeason = currentRound === 0;
   const maxRound = latestRoundAcross(seasons);
+  const excludedLabel = EXCLUDED_YEARS.map(
+    (e) => `${e.year} na ${e.reason}`
+  ).join(", ");
 
   return (
-    <header className="border-b border-white/10 pb-8">
-      <p className="text-sm font-medium uppercase tracking-widest text-[#0E72BC]">
-        Brasileirão Série A
-      </p>
+    <header className="relative border-b border-white/10 pb-8">
+      {/* Faixa tricolor minimalista no topo */}
+      <div className="mb-6 flex h-1 w-24 overflow-hidden rounded-full">
+        <span className="flex-1 bg-[#0E72BC]" />
+        <span className="w-4 bg-zinc-950" />
+        <span className="flex-1 bg-white" />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-sm font-semibold uppercase tracking-widest text-[#7ec8f5]">
+          Brasileirão Série A
+        </p>
+        {isPreSeason ? (
+          <span className="rounded-full border border-[#0E72BC]/50 bg-[#0E72BC]/15 px-2.5 py-0.5 text-xs font-medium text-[#7ec8f5]">
+            Pré-temporada {CURRENT_SEASON_YEAR}
+          </span>
+        ) : (
+          <span className="rounded-full border border-[#0E72BC]/50 bg-[#0E72BC]/15 px-2.5 py-0.5 text-xs font-medium text-[#7ec8f5]">
+            Rodada {currentRound} de 38
+          </span>
+        )}
+      </div>
+
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
-        Grêmio: 2026 vs temporadas anteriores
+        Grêmio: {CURRENT_SEASON_YEAR} vs temporadas anteriores
       </h1>
+
       <p className="mt-4 max-w-2xl text-base text-zinc-400 sm:text-lg">
-        Pontos, resultados por rodada e posição na tabela — comparando{" "}
-        <strong className="text-zinc-200">2026</strong> com{" "}
-        <strong className="text-zinc-200">2020, 2021, 2023, 2024 e 2025</strong>{" "}
-        (2022 na Série B, fora do recorte).
+        Pontos, posição na tabela, Elo, mando de campo e forma recente —
+        comparando <strong className="text-white">{CURRENT_SEASON_YEAR}</strong>{" "}
+        com{" "}
+        <strong className="text-zinc-200">{formatHistoricalYearsList()}</strong>
+        {excludedLabel ? ` (${excludedLabel}, fora do recorte).` : "."}
       </p>
-      <dl className="mt-6 flex flex-wrap gap-6 text-sm">
+
+      <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-4 text-sm">
         <div>
-          <dt className="text-zinc-500">Rodadas no gráfico</dt>
-          <dd className="font-mono text-lg text-white">1–{maxRound || "—"}</dd>
+          <dt className="text-zinc-500">Status ({CURRENT_SEASON_YEAR})</dt>
+          <dd className="font-mono text-base text-white">
+            {isPreSeason
+              ? "Aguardando 1ª rodada"
+              : `${current?.summary.played ?? 0} jogos · ${current?.summary.points ?? 0} pts`}
+          </dd>
         </div>
         <div>
-          <dt className="text-zinc-500">Atualização (2026)</dt>
-          <dd className="font-mono text-zinc-200">
-            {formatDateTimePt(s2026?.updatedAt)}
+          <dt className="text-zinc-500">Rodadas no histórico</dt>
+          <dd className="font-mono text-base text-zinc-200">
+            1–{maxRound || "—"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-zinc-500">
+            Atualização ({CURRENT_SEASON_YEAR})
+          </dt>
+          <dd className="font-mono text-base text-zinc-200">
+            {current?.updatedAt
+              ? formatDateTimePt(current.updatedAt)
+              : "Pré-temporada"}
           </dd>
         </div>
       </dl>

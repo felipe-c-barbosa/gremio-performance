@@ -12,62 +12,70 @@ import {
   YAxis,
 } from "recharts";
 import type { SeasonData } from "@/lib/types";
-import type { ComparisonYear, RelativeToMeanRow } from "@/lib/data";
 import {
   COMPARISON_YEARS,
+  CURRENT_SEASON_YEAR,
   leagueContextAtRound,
-  YEAR_LINE_COLORS,
+  roundEntryAt,
+  YEAR_DASH_PATTERNS,
+  type RelativeToMeanRow,
+  type RoundRange,
 } from "@/lib/data";
+import {
+  ChartTooltipCard,
+  lineStyleForYear,
+  type TooltipRowItem,
+} from "./ChartTooltipCard";
 
 function RelativeTooltip({
   active,
   label,
-  seasons,
+  byYear,
+  hiddenYears,
 }: {
   active?: boolean;
   label?: number;
-  seasons: SeasonData[];
+  byYear: Map<number, SeasonData>;
+  hiddenYears: Set<number>;
 }) {
   if (!active || label == null) return null;
-  const byYear = new Map(seasons.map((s) => [s.year, s]));
+
+  const items: TooltipRowItem[] = [];
+  for (const y of COMPARISON_YEARS) {
+    if (hiddenYears.has(y)) continue;
+    const ctx = leagueContextAtRound(byYear.get(y), label);
+    if (!ctx) continue;
+    const sign = ctx.diffPts >= 0 ? "+" : "";
+    const pctSign = ctx.diffPct >= 0 ? "+" : "";
+    items.push({
+      year: y,
+      primaryText: `${sign}${ctx.diffPts.toFixed(1)} pts (${pctSign}${ctx.diffPct.toFixed(1)}%)`,
+      secondaryText: `Grêmio ${ctx.gremio} pts · média outros 19: ${ctx.leagueAvg.toFixed(1)}`,
+      sortValue: ctx.diffPts,
+    });
+  }
+
+  const currentMatch = roundEntryAt(byYear.get(CURRENT_SEASON_YEAR), label);
+
   return (
-    <div className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-xs shadow-xl">
-      <p className="mb-1 font-semibold text-white">Rodada {label}</p>
-      <ul className="space-y-1">
-        {COMPARISON_YEARS.map((y) => {
-          const season = byYear.get(y);
-          const ctx = leagueContextAtRound(season, label);
-          if (!ctx) return null;
-          const sign = ctx.diffPts >= 0 ? "+" : "";
-          const pctSign = ctx.diffPct >= 0 ? "+" : "";
-          return (
-            <li key={y} className="flex flex-col gap-0.5 tabular-nums">
-              <span style={{ color: YEAR_LINE_COLORS[y] }} className="font-semibold">
-                {y}
-              </span>
-              <span className="text-zinc-300">
-                Grêmio {ctx.gremio} pts · média outros 19: {ctx.leagueAvg.toFixed(1)}
-              </span>
-              <span className="text-zinc-200">
-                {sign}
-                {ctx.diffPts.toFixed(1)} pts ({pctSign}
-                {ctx.diffPct.toFixed(1)}%)
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-2 border-t border-white/10 pt-2 text-[10px] text-zinc-500">
-        Linha: diferença em pontos vs. média dos outros 19 times (simulação OpenFootball).
-      </p>
-    </div>
+    <ChartTooltipCard
+      round={label}
+      currentMatch={currentMatch}
+      items={items}
+      sortDirection="desc"
+      footer="Diferença em pontos vs. média acumulada dos outros 19 times."
+    />
   );
 }
 
-function yDomainFromRows(rows: RelativeToMeanRow[]): [number, number] {
+function yDomainFromRows(
+  rows: RelativeToMeanRow[],
+  hiddenYears: Set<number>
+): [number, number] {
   let maxAbs = 5;
   for (const row of rows) {
     for (const y of COMPARISON_YEARS) {
+      if (hiddenYears.has(y)) continue;
       const v = row[`y${y}` as const];
       if (typeof v === "number") {
         maxAbs = Math.max(maxAbs, Math.abs(v));
@@ -79,30 +87,47 @@ function yDomainFromRows(rows: RelativeToMeanRow[]): [number, number] {
 }
 
 type Props = {
-  seasons: SeasonData[];
   data: RelativeToMeanRow[];
+  byYear: Map<number, SeasonData>;
+  chartRange: RoundRange;
   hiddenYears: Set<number>;
-  onLegendClick: (year: ComparisonYear) => void;
+  focusedYear: number | null;
 };
 
 export function RelativeToMeanChart({
-  seasons,
   data,
+  byYear,
+  chartRange,
   hiddenYears,
-  onLegendClick,
+  focusedYear,
 }: Props) {
-  const domain = useMemo(() => yDomainFromRows(data), [data]);
+  const sliced = useMemo(
+    () =>
+      data.filter(
+        (r) => r.round >= chartRange.start && r.round <= chartRange.end
+      ),
+    [data, chartRange]
+  );
+  const span = chartRange.end - chartRange.start + 1;
+  const domain = useMemo(
+    () => yDomainFromRows(sliced, hiddenYears),
+    [sliced, hiddenYears]
+  );
+  const hasCurrentData = (byYear.get(CURRENT_SEASON_YEAR)?.rounds.length ?? 0) > 0;
 
   return (
     <div className="space-y-3">
       <div className="h-80 w-full min-w-0 sm:h-96">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <LineChart
+            data={sliced}
+            margin={{ top: 8, right: 12, left: 0, bottom: 8 }}
+          >
             <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
             <XAxis
               dataKey="round"
               tick={{ fill: "#a1a1aa", fontSize: 11 }}
-              tickCount={10}
+              tickCount={Math.min(10, span)}
             />
             <YAxis
               domain={domain}
@@ -115,7 +140,11 @@ export function RelativeToMeanChart({
                 fontSize: 11,
               }}
             />
-            <Tooltip content={<RelativeTooltip seasons={seasons} />} />
+            <Tooltip
+              content={
+                <RelativeTooltip byYear={byYear} hiddenYears={hiddenYears} />
+              }
+            />
             <ReferenceLine
               y={0}
               stroke="#52525b"
@@ -129,44 +158,32 @@ export function RelativeToMeanChart({
             />
             {COMPARISON_YEARS.map((y) => {
               const key = `y${y}` as const;
-              const hide = hiddenYears.has(y);
+              const style = lineStyleForYear(
+                y,
+                hiddenYears,
+                focusedYear,
+                hasCurrentData
+              );
               return (
                 <Line
                   key={y}
                   type="monotone"
                   dataKey={key}
                   name={`${y}`}
-                  stroke={YEAR_LINE_COLORS[y]}
-                  strokeWidth={y === 2026 ? 3 : 1.5}
+                  stroke={style.stroke}
+                  strokeWidth={style.strokeWidth}
+                  strokeDasharray={YEAR_DASH_PATTERNS[y]}
                   dot={false}
+                  activeDot={style.opacity > 0 ? { r: 4 } : false}
                   connectNulls
-                  opacity={hide ? 0 : 1}
+                  opacity={style.opacity}
+                  strokeOpacity={style.opacity}
                   isAnimationActive={false}
                 />
               );
             })}
           </LineChart>
         </ResponsiveContainer>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {COMPARISON_YEARS.map((y) => {
-          const off = hiddenYears.has(y);
-          return (
-            <button
-              key={y}
-              type="button"
-              onClick={() => onLegendClick(y)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                off
-                  ? "border-zinc-700 text-zinc-600 line-through opacity-50"
-                  : "border-white/20 text-white"
-              }`}
-              style={{ borderColor: off ? undefined : YEAR_LINE_COLORS[y] }}
-            >
-              {y}
-            </button>
-          );
-        })}
       </div>
     </div>
   );

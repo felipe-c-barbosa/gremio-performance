@@ -1,7 +1,7 @@
 {
   "year": 2020,
   "team": "Grêmio",
-  "updatedAt": "2026-05-14T21:55:14.665Z",
+  "updatedAt": "2026-12-05T22:55:00.193Z",
   "source": "https://raw.githubusercontent.com/openfootball/south-america/master/brazil/2020_br1.txt",
   "rounds": [
     {
@@ -56,7 +56,7 @@
       "result": "D",
       "pointsGained": 1,
       "accumulatedPoints": 6,
-      "tablePosition": 8,
+      "tablePosition": 9,
       "elo": 1091.4,
       "leagueAveragePoints": 5.37
     },
@@ -70,7 +70,7 @@
       "result": "D",
       "pointsGained": 1,
       "accumulatedPoints": 7,
-      "tablePosition": 7,
+      "tablePosition": 9,
       "elo": 1089.61,
       "leagueAveragePoints": 6.74
     },
@@ -84,7 +84,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 10,
-      "tablePosition": 6,
+      "tablePosition": 7,
       "elo": 1109.76,
       "leagueAveragePoints": 8.11
     },
@@ -98,7 +98,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 10,
-      "tablePosition": 10,
+      "tablePosition": 11,
       "elo": 1075.55,
       "leagueAveragePoints": 9.42
     },
@@ -112,7 +112,7 @@
       "result": "D",
       "pointsGained": 1,
       "accumulatedPoints": 11,
-      "tablePosition": 8,
+      "tablePosition": 10,
       "elo": 1072.95,
       "leagueAveragePoints": 10.79
     },
@@ -126,7 +126,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 14,
-      "tablePosition": 7,
+      "tablePosition": 8,
       "elo": 1080.82,
       "leagueAveragePoints": 12.05
     },
@@ -140,7 +140,7 @@
       "result": "D",
       "pointsGained": 1,
       "accumulatedPoints": 15,
-      "tablePosition": 7,
+      "tablePosition": 8,
       "elo": 1079.03,
       "leagueAveragePoints": 13.42
     },
@@ -154,7 +154,7 @@
       "result": "D",
       "pointsGained": 1,
       "accumulatedPoints": 16,
-      "tablePosition": 7,
+      "tablePosition": 8,
       "elo": 1080.98,
       "leagueAveragePoints": 14.84
     },
@@ -182,7 +182,7 @@
       "result": "D",
       "pointsGained": 1,
       "accumulatedPoints": 17,
-      "tablePosition": 11,
+      "tablePosition": 12,
       "elo": 1069.31,
       "leagueAveragePoints": 17.37
     },
@@ -196,7 +196,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 20,
-      "tablePosition": 9,
+      "tablePosition": 10,
       "elo": 1076.64,
       "leagueAveragePoints": 18.68
     },
@@ -210,7 +210,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 20,
-      "tablePosition": 9,
+      "tablePosition": 10,
       "elo": 1067.05,
       "leagueAveragePoints": 20.21
     },
@@ -252,7 +252,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 27,
-      "tablePosition": 6,
+      "tablePosition": 7,
       "elo": 1083.99,
       "leagueAveragePoints": 24
     },
@@ -266,7 +266,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 30,
-      "tablePosition": 6,
+      "tablePosition": 7,
       "elo": 1091.37,
       "leagueAveragePoints": 25.32
     },
@@ -294,7 +294,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 36,
-      "tablePosition": 4,
+      "tablePosition": 5,
       "elo": 1106.64,
       "leagueAveragePoints": 27.89
     },

@@ -19,27 +19,44 @@ const GE_TO_OF_ALIASES: Record<string, string> = {
   "athletico paranaense": "CA Paranaense",
   "atletico mg": "CA Mineiro",
   "atletico mineiro": "CA Mineiro",
+  "atletico go": "AC Goianiense",
+  "atletico goianiense": "AC Goianiense",
+  "america mg": "América FC (MG)",
+  "america mineiro": "América FC (MG)",
+  avai: "Avaí FC",
   bragantino: "RB Bragantino",
   "red bull bragantino": "RB Bragantino",
   "rb bragantino": "RB Bragantino",
-  vasco: "CR Vasco da Gama",
-  "vasco da gama": "CR Vasco da Gama",
-  remo: "Clube do Remo",
+  ceara: "Ceará SC",
   chapecoense: "Chapecoense AF",
-  palmeiras: "SE Palmeiras",
-  flamengo: "CR Flamengo",
   corinthians: "SC Corinthians Paulista",
-  internacional: "SC Internacional",
-  gremio: "Grêmio FBPA",
-  mirassol: "Mirassol FC",
-  botafogo: "Botafogo FR",
-  cruzeiro: "Cruzeiro EC",
-  bahia: "EC Bahia",
-  vitoria: "EC Vitória",
   coritiba: "Coritiba FBC",
+  criciuma: "Criciúma EC",
+  cruzeiro: "Cruzeiro EC",
+  cuiaba: "Cuiabá EC",
+  bahia: "EC Bahia",
+  botafogo: "Botafogo FR",
+  flamengo: "CR Flamengo",
+  fluminense: "Fluminense FC",
+  fortaleza: "Fortaleza EC",
+  goias: "Goiás EC",
+  gremio: "Grêmio FBPA",
+  internacional: "SC Internacional",
+  juventude: "EC Juventude",
+  mirassol: "Mirassol FC",
+  novorizontino: "Grêmio Novorizontino",
+  operario: "Operário Ferroviário EC",
+  palmeiras: "SE Palmeiras",
+  "ponte preta": "AA Ponte Preta",
+  remo: "Clube do Remo",
   santos: "Santos FC",
   "sao paulo": "São Paulo FC",
-  fluminense: "Fluminense FC",
+  sport: "SC Recife",
+  "sport recife": "SC Recife",
+  vasco: "CR Vasco da Gama",
+  "vasco da gama": "CR Vasco da Gama",
+  "vila nova": "Vila Nova FC",
+  vitoria: "EC Vitória",
 };
 
 export function mapTeamToOpenFootballName(
@@ -120,7 +137,7 @@ export function collectSupplementalEloMatches(
   return out;
 }
 
-export type GeTableEntry = { name: string; points: number };
+export type GeTableEntry = { name: string; points: number; position?: number };
 
 export function leagueAverageFromTable(entries: GeTableEntry[]): number | null {
   const others = entries.filter((e) => !isGremio(e.name));
@@ -179,13 +196,54 @@ export function fillLeagueAverageFromGeTable(
   if (after == null) return season;
 
   const avg = leagueAverageFromTable(options.tableEntries);
-  if (avg == null) return season;
+  const gremioPos = options.tableEntries.find((e) => isGremio(e.name))?.position;
 
   const rounds = season.rounds.map((r) => {
     if (r.round !== after) return r;
-    if (typeof r.leagueAveragePoints === "number") return r;
-    return { ...r, leagueAveragePoints: avg };
+    const next = { ...r };
+    if (avg != null && typeof next.leagueAveragePoints !== "number") {
+      next.leagueAveragePoints = avg;
+    }
+    if (typeof gremioPos === "number" && gremioPos >= 1) {
+      next.tablePosition = gremioPos;
+    }
+    return next;
   });
 
-  return { ...season, rounds };
+  const lastRound = rounds.at(-1);
+  const finalPosition =
+    rounds.length >= 38 && lastRound && lastRound.round === after && typeof gremioPos === "number"
+      ? gremioPos
+      : season.summary.finalPosition;
+
+  return {
+    ...season,
+    rounds,
+    summary: {
+      ...season.summary,
+      finalPosition,
+    },
+  };
+}
+
+/**
+ * Checks whether a Globo Esporte competition payload belongs to `targetYear`.
+ * Inspects `season` first and falls back to extracting a 4-digit year from `phaseSlug`.
+ * Returns `false` when the payload explicitly belongs to another season (e.g. GE still
+ * showing 2026 during 2027 pre-season). Returns `true` only when a year matches `targetYear`.
+ */
+export function geSeasonMatchesYear(
+  targetYear: number,
+  meta?: { season?: string | number | null; phaseSlug?: string | null }
+): boolean {
+  if (!meta) return false;
+  if (meta.season != null) {
+    const match = String(meta.season).match(/\b(20\d{2})\b/);
+    if (match) return Number(match[1]) === targetYear;
+  }
+  if (meta.phaseSlug) {
+    const match = meta.phaseSlug.match(/\b(20\d{2})\b/);
+    if (match) return Number(match[1]) === targetYear;
+  }
+  return false;
 }

@@ -1,7 +1,7 @@
 {
   "year": 2021,
   "team": "Grêmio",
-  "updatedAt": "2026-05-14T21:55:14.696Z",
+  "updatedAt": "2026-12-05T22:55:00.227Z",
   "source": "https://raw.githubusercontent.com/openfootball/south-america/master/brazil/2021_br1.txt",
   "rounds": [
     {
@@ -210,7 +210,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 14,
-      "tablePosition": 18,
+      "tablePosition": 17,
       "elo": 1026.51,
       "leagueAveragePoints": 20.42
     },
@@ -266,7 +266,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 17,
-      "tablePosition": 19,
+      "tablePosition": 18,
       "elo": 991.46,
       "leagueAveragePoints": 25.74
     },
@@ -392,7 +392,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 27,
-      "tablePosition": 19,
+      "tablePosition": 18,
       "elo": 1005.18,
       "leagueAveragePoints": 37.84
     },
@@ -434,7 +434,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 30,
-      "tablePosition": 19,
+      "tablePosition": 18,
       "elo": 995.99,
       "leagueAveragePoints": 42.16
     },
@@ -448,7 +448,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 30,
-      "tablePosition": 19,
+      "tablePosition": 18,
       "elo": 986.54,
       "leagueAveragePoints": 43.68
     },
@@ -462,7 +462,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 33,
-      "tablePosition": 19,
+      "tablePosition": 18,
       "elo": 998.89,
       "leagueAveragePoints": 45.05
     },

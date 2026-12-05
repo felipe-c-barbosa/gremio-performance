@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   CartesianGrid,
   Line,
@@ -10,96 +11,170 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { AccumulatedRow, ComparisonYear } from "@/lib/data";
-import { COMPARISON_YEARS, YEAR_LINE_COLORS } from "@/lib/data";
+import type { SeasonData } from "@/lib/types";
+import {
+  COMPARISON_YEARS,
+  CURRENT_SEASON_YEAR,
+  roundEntryAt,
+  YEAR_DASH_PATTERNS,
+  type AccumulatedRow,
+  type RoundRange,
+} from "@/lib/data";
+import {
+  ChartTooltipCard,
+  lineStyleForYear,
+  type TooltipRowItem,
+} from "./ChartTooltipCard";
 
-function TooltipContent({
+function AccumulatedTooltip({
   active,
-  payload,
   label,
+  payload,
+  byYear,
+  hiddenYears,
+  isRangeReset,
 }: {
   active?: boolean;
-  payload?: { name: string; value: number; color: string }[];
   label?: number;
+  payload?: { payload?: AccumulatedRow }[];
+  byYear: Map<number, SeasonData>;
+  hiddenYears: Set<number>;
+  isRangeReset: boolean;
 }) {
-  if (!active || !payload?.length) return null;
+  const row = payload?.[0]?.payload;
+  if (!active || label == null || !row) return null;
+
+  const items: TooltipRowItem[] = [];
+  for (const y of COMPARISON_YEARS) {
+    if (hiddenYears.has(y)) continue;
+    const val = row[`y${y}` as const];
+    if (typeof val !== "number") continue;
+    items.push({
+      year: y,
+      primaryText: `${val} pts`,
+      sortValue: val,
+    });
+  }
+
+  const currentMatch = roundEntryAt(byYear.get(CURRENT_SEASON_YEAR), label);
+
   return (
-    <div className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-xs shadow-xl">
-      <p className="mb-1 font-semibold text-white">Rodada {label}</p>
-      <ul className="space-y-0.5">
-        {payload
-          .filter((p) => p.value != null)
-          .map((p) => (
-            <li key={p.name} className="flex justify-between gap-4 tabular-nums">
-              <span style={{ color: p.color }}>{p.name}</span>
-              <span className="text-zinc-200">{p.value} pts</span>
-            </li>
-          ))}
-      </ul>
-    </div>
+    <ChartTooltipCard
+      round={label}
+      currentMatch={currentMatch}
+      items={items}
+      sortDirection="desc"
+      footer={
+        isRangeReset
+          ? "Pontos somados apenas a partir da Rodada 20 (returno)."
+          : undefined
+      }
+    />
   );
 }
 
 type Props = {
   data: AccumulatedRow[];
+  byYear: Map<number, SeasonData>;
+  chartRange: RoundRange;
+  isRangeReset: boolean;
   hiddenYears: Set<number>;
-  onLegendClick: (year: ComparisonYear) => void;
+  focusedYear: number | null;
 };
 
 export function AccumulatedPointsChart({
   data,
+  byYear,
+  chartRange,
+  isRangeReset,
   hiddenYears,
-  onLegendClick,
+  focusedYear,
 }: Props) {
+  const sliced = useMemo(
+    () =>
+      data.filter(
+        (r) => r.round >= chartRange.start && r.round <= chartRange.end
+      ),
+    [data, chartRange]
+  );
+  const span = chartRange.end - chartRange.start + 1;
+  const hasCurrentData = (byYear.get(CURRENT_SEASON_YEAR)?.rounds.length ?? 0) > 0;
+
   return (
     <div className="space-y-3">
       <div className="h-80 w-full min-w-0 sm:h-96">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <LineChart
+            data={sliced}
+            margin={{ top: 8, right: 12, left: 0, bottom: 8 }}
+          >
             <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
             <XAxis
               dataKey="round"
               tick={{ fill: "#a1a1aa", fontSize: 11 }}
-              tickCount={10}
-              label={{ value: "Rodada", position: "bottom", fill: "#71717a", fontSize: 11 }}
+              tickCount={Math.min(10, span)}
+              label={{
+                value: "Rodada",
+                position: "insideBottom",
+                offset: -4,
+                fill: "#71717a",
+                fontSize: 11,
+              }}
             />
             <YAxis
               tick={{ fill: "#a1a1aa", fontSize: 11 }}
               label={{
-                value: "Pontos acumulados",
+                value: isRangeReset ? "Pontos no 2º turno" : "Pontos acumulados",
                 angle: -90,
                 position: "insideLeft",
                 fill: "#71717a",
                 fontSize: 11,
               }}
             />
-            <Tooltip content={<TooltipContent />} />
-            <ReferenceLine
-              y={45}
-              stroke="#52525b"
-              strokeDasharray="6 4"
-              label={{
-                value: "~45 pts (referência)",
-                fill: "#71717a",
-                fontSize: 10,
-                position: "insideTopRight",
-              }}
+            <Tooltip
+              content={
+                <AccumulatedTooltip
+                  byYear={byYear}
+                  hiddenYears={hiddenYears}
+                  isRangeReset={isRangeReset}
+                />
+              }
             />
+            {!isRangeReset && (
+              <ReferenceLine
+                y={45}
+                stroke="#52525b"
+                strokeDasharray="6 4"
+                label={{
+                  value: "~45 pts (permanência)",
+                  fill: "#71717a",
+                  fontSize: 10,
+                  position: "insideTopRight",
+                }}
+              />
+            )}
             {COMPARISON_YEARS.map((y) => {
               const key = `y${y}` as const;
-              const hide = hiddenYears.has(y);
+              const style = lineStyleForYear(
+                y,
+                hiddenYears,
+                focusedYear,
+                hasCurrentData
+              );
               return (
                 <Line
                   key={y}
                   type="monotone"
                   dataKey={key}
                   name={`${y}`}
-                  stroke={YEAR_LINE_COLORS[y]}
-                  strokeWidth={y === 2026 ? 3 : 1.5}
+                  stroke={style.stroke}
+                  strokeWidth={style.strokeWidth}
+                  strokeDasharray={YEAR_DASH_PATTERNS[y]}
                   dot={false}
+                  activeDot={style.opacity > 0 ? { r: 4 } : false}
                   connectNulls
-                  opacity={hide ? 0 : 1}
-                  strokeOpacity={hide ? 0 : 1}
+                  opacity={style.opacity}
+                  strokeOpacity={style.opacity}
                   isAnimationActive={false}
                 />
               );
@@ -107,29 +182,11 @@ export function AccumulatedPointsChart({
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {COMPARISON_YEARS.map((y) => {
-          const off = hiddenYears.has(y);
-          return (
-            <button
-              key={y}
-              type="button"
-              onClick={() => onLegendClick(y)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                off
-                  ? "border-zinc-700 text-zinc-600 line-through opacity-50"
-                  : "border-white/20 text-white"
-              }`}
-              style={{ borderColor: off ? undefined : YEAR_LINE_COLORS[y] }}
-            >
-              {y}
-            </button>
-          );
-        })}
-      </div>
       <p className="text-xs text-zinc-500">
-        Clique nos botões acima para ocultar ou exibir uma temporada. Linha tracejada: ~45
-        pontos (referência histórica aproximada da zona de rebaixamento).
+        {isRangeReset
+          ? "Curvas zeradas no início do 2º turno (Rodada 20) para comparar diretamente a campanha de returno."
+          : "Linha tracejada horizontal: ~45 pontos (referência histórica de permanência na Série A)."}{" "}
+        Linha tracejada em 2021 destaca a campanha do rebaixamento.
       </p>
     </div>
   );

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   collectSupplementalEloMatches,
   fillLeagueAverageFromGeTable,
+  geSeasonMatchesYear,
   inferTableAfterMatchday,
   leagueAverageFromTable,
   mapTeamToOpenFootballName,
@@ -165,5 +166,28 @@ describe("collectSupplementalEloMatches", () => {
     assert.equal(supp.length, 1);
     assert.equal(supp[0]!.matchday, 19);
     assert.equal(supp[0]!.home, "Mirassol FC");
+  });
+});
+
+describe("geSeasonMatchesYear", () => {
+  it("matches exact year from season or phaseSlug", () => {
+    assert.equal(geSeasonMatchesYear(2027, { season: 2027 }), true);
+    assert.equal(geSeasonMatchesYear(2027, { season: "2027" }), true);
+    assert.equal(
+      geSeasonMatchesYear(2027, { phaseSlug: "fase-unica-campeonato-brasileiro-2027" }),
+      true
+    );
+  });
+
+  it("rejects mismatched season during pre-season", () => {
+    assert.equal(geSeasonMatchesYear(2027, { season: 2026 }), false);
+    assert.equal(
+      geSeasonMatchesYear(2027, {
+        season: "2026",
+        phaseSlug: "fase-unica-campeonato-brasileiro-2026",
+      }),
+      false
+    );
+    assert.equal(geSeasonMatchesYear(2027, {}), false);
   });
 });

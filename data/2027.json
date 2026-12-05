@@ -1,0 +1,20 @@
+{
+  "year": 2027,
+  "team": "Grêmio",
+  "source": "pre-season",
+  "rounds": [],
+  "summary": {
+    "played": 0,
+    "wins": 0,
+    "draws": 0,
+    "losses": 0,
+    "goalsFor": 0,
+    "goalsAgainst": 0,
+    "points": 0,
+    "finalPosition": null,
+    "pointsPercentage": 0,
+    "averageElo": null,
+    "eloCovered": 0,
+    "finalElo": null
+  }
+}

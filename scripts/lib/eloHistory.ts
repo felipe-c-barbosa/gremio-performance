@@ -34,7 +34,19 @@ export async function buildGremioEloByRound(
 ): Promise<Map<string, number>> {
   const matches: TaggedMatch[] = [];
   for (let y = WARMUP_START_YEAR; y <= throughYear; y++) {
-    const txt = await fetchSerieAText(y);
+    let txt: string;
+    try {
+      txt = await fetchSerieAText(y);
+    } catch (e) {
+      if (y === throughYear) {
+        console.warn(
+          `OpenFootball ${y} indisponível para Elo (pré-temporada ou atraso):`,
+          (e as Error).message
+        );
+        continue;
+      }
+      throw e;
+    }
     const parsed = parseOpenFootballSerieA(txt, y);
     for (const m of parsed) {
       matches.push({ ...m, seasonYear: y });

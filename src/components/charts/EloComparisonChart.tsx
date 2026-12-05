@@ -12,53 +12,76 @@ import {
   YAxis,
 } from "recharts";
 import type { SeasonData } from "@/lib/types";
-import type { ComparisonYear, EloRow } from "@/lib/data";
 import {
   COMPARISON_YEARS,
+  CURRENT_SEASON_YEAR,
   ELO_BASELINE,
   eloAtRound,
-  YEAR_LINE_COLORS,
+  eloDeltaAtRound,
+  roundEntryAt,
+  YEAR_DASH_PATTERNS,
+  type EloRow,
+  type RoundRange,
 } from "@/lib/data";
+import {
+  ChartTooltipCard,
+  lineStyleForYear,
+  type TooltipRowItem,
+} from "./ChartTooltipCard";
 
 function EloTooltip({
   active,
   label,
-  seasons,
+  byYear,
+  hiddenYears,
 }: {
   active?: boolean;
   label?: number;
-  seasons: SeasonData[];
+  byYear: Map<number, SeasonData>;
+  hiddenYears: Set<number>;
 }) {
   if (!active || label == null) return null;
-  const byYear = new Map(seasons.map((s) => [s.year, s]));
+
+  const items: TooltipRowItem[] = [];
+  for (const y of COMPARISON_YEARS) {
+    if (hiddenYears.has(y)) continue;
+    const season = byYear.get(y);
+    const elo = eloAtRound(season, label);
+    if (elo == null) continue;
+    const delta = eloDeltaAtRound(season, label);
+    items.push({
+      year: y,
+      primaryText: elo.toFixed(2),
+      secondaryText:
+        delta != null
+          ? `Variação na rodada: ${delta >= 0 ? "+" : ""}${delta.toFixed(2)}`
+          : undefined,
+      sortValue: elo,
+    });
+  }
+
+  const currentMatch = roundEntryAt(byYear.get(CURRENT_SEASON_YEAR), label);
+
   return (
-    <div className="rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-xs shadow-xl">
-      <p className="mb-1 font-semibold text-white">Rodada {label}</p>
-      <ul className="space-y-1">
-        {COMPARISON_YEARS.map((y) => {
-          const season = byYear.get(y);
-          const elo = eloAtRound(season, label);
-          if (elo == null) return null;
-          return (
-            <li key={y} className="flex justify-between gap-4 tabular-nums">
-              <span style={{ color: YEAR_LINE_COLORS[y] }}>{y}</span>
-              <span className="text-zinc-200">Elo {elo.toFixed(2)}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-2 border-t border-white/10 pt-2 text-[10px] text-zinc-500">
-        Elo calculado localmente (K=20, inicial 1000). Ver README.
-      </p>
-    </div>
+    <ChartTooltipCard
+      round={label}
+      currentMatch={currentMatch}
+      items={items}
+      sortDirection="desc"
+      footer="Elo local (K=20, inicial 1000, warm-up desde 2018)."
+    />
   );
 }
 
-function yDomainFromRows(rows: EloRow[]): [number, number] {
+function yDomainFromRows(
+  rows: EloRow[],
+  hiddenYears: Set<number>
+): [number, number] {
   let min = Infinity;
   let max = -Infinity;
   for (const row of rows) {
     for (const y of COMPARISON_YEARS) {
+      if (hiddenYears.has(y)) continue;
       const v = row[`y${y}` as const];
       if (typeof v === "number") {
         min = Math.min(min, v);
@@ -67,37 +90,54 @@ function yDomainFromRows(rows: EloRow[]): [number, number] {
     }
   }
   if (!Number.isFinite(min) || !Number.isFinite(max)) {
-    return [900, 1300];
+    return [900, 1200];
   }
-  const pad = 25;
+  const pad = 20;
   return [Math.floor(min - pad), Math.ceil(max + pad)];
 }
 
 type Props = {
-  seasons: SeasonData[];
   data: EloRow[];
+  byYear: Map<number, SeasonData>;
+  chartRange: RoundRange;
   hiddenYears: Set<number>;
-  onLegendClick: (year: ComparisonYear) => void;
+  focusedYear: number | null;
 };
 
 export function EloComparisonChart({
-  seasons,
   data,
+  byYear,
+  chartRange,
   hiddenYears,
-  onLegendClick,
+  focusedYear,
 }: Props) {
-  const domain = useMemo(() => yDomainFromRows(data), [data]);
+  const sliced = useMemo(
+    () =>
+      data.filter(
+        (r) => r.round >= chartRange.start && r.round <= chartRange.end
+      ),
+    [data, chartRange]
+  );
+  const span = chartRange.end - chartRange.start + 1;
+  const domain = useMemo(
+    () => yDomainFromRows(sliced, hiddenYears),
+    [sliced, hiddenYears]
+  );
+  const hasCurrentData = (byYear.get(CURRENT_SEASON_YEAR)?.rounds.length ?? 0) > 0;
 
   return (
     <div className="space-y-3">
       <div className="h-80 w-full min-w-0 sm:h-96">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <LineChart
+            data={sliced}
+            margin={{ top: 8, right: 12, left: 0, bottom: 8 }}
+          >
             <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
             <XAxis
               dataKey="round"
               tick={{ fill: "#a1a1aa", fontSize: 11 }}
-              tickCount={10}
+              tickCount={Math.min(10, span)}
             />
             <YAxis
               domain={domain}
@@ -110,13 +150,15 @@ export function EloComparisonChart({
                 fontSize: 11,
               }}
             />
-            <Tooltip content={<EloTooltip seasons={seasons} />} />
+            <Tooltip
+              content={<EloTooltip byYear={byYear} hiddenYears={hiddenYears} />}
+            />
             <ReferenceLine
               y={ELO_BASELINE}
               stroke="#52525b"
               strokeDasharray="6 4"
               label={{
-                value: `${ELO_BASELINE} inicial`,
+                value: `${ELO_BASELINE} base`,
                 fill: "#71717a",
                 fontSize: 10,
                 position: "insideTopRight",
@@ -124,18 +166,26 @@ export function EloComparisonChart({
             />
             {COMPARISON_YEARS.map((y) => {
               const key = `y${y}` as const;
-              const hide = hiddenYears.has(y);
+              const style = lineStyleForYear(
+                y,
+                hiddenYears,
+                focusedYear,
+                hasCurrentData
+              );
               return (
                 <Line
                   key={y}
                   type="monotone"
                   dataKey={key}
                   name={`${y}`}
-                  stroke={YEAR_LINE_COLORS[y]}
-                  strokeWidth={y === 2026 ? 3 : 1.5}
+                  stroke={style.stroke}
+                  strokeWidth={style.strokeWidth}
+                  strokeDasharray={YEAR_DASH_PATTERNS[y]}
                   dot={false}
+                  activeDot={style.opacity > 0 ? { r: 4 } : false}
                   connectNulls
-                  opacity={hide ? 0 : 1}
+                  opacity={style.opacity}
+                  strokeOpacity={style.opacity}
                   isAnimationActive={false}
                 />
               );
@@ -143,30 +193,10 @@ export function EloComparisonChart({
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {COMPARISON_YEARS.map((y) => {
-          const off = hiddenYears.has(y);
-          return (
-            <button
-              key={y}
-              type="button"
-              onClick={() => onLegendClick(y)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                off
-                  ? "border-zinc-700 text-zinc-600 line-through opacity-50"
-                  : "border-white/20 text-white"
-              }`}
-              style={{ borderColor: off ? undefined : YEAR_LINE_COLORS[y] }}
-            >
-              {y}
-            </button>
-          );
-        })}
-      </div>
       <p className="text-xs text-zinc-500">
         Método descrito em{" "}
         <a
-          className="text-[#0E72BC] underline-offset-2 hover:underline"
+          className="text-[#7ec8f5] underline-offset-2 hover:underline"
           href="https://www.yurimalheiros.com/elo-brasileirao/"
           target="_blank"
           rel="noreferrer"

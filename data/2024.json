@@ -1,7 +1,7 @@
 {
   "year": 2024,
   "team": "Grêmio",
-  "updatedAt": "2026-05-14T21:55:14.739Z",
+  "updatedAt": "2026-12-05T22:55:00.275Z",
   "source": "https://raw.githubusercontent.com/openfootball/south-america/master/brazil/2024_br1.txt",
   "rounds": [
     {
@@ -56,7 +56,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 6,
-      "tablePosition": 11,
+      "tablePosition": 9,
       "elo": 1052.3,
       "leagueAveragePoints": 5.32
     },
@@ -112,7 +112,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 6,
-      "tablePosition": 15,
+      "tablePosition": 14,
       "elo": 1032.91,
       "leagueAveragePoints": 11.11
     },
@@ -210,7 +210,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 11,
-      "tablePosition": 19,
+      "tablePosition": 18,
       "elo": 1002.93,
       "leagueAveragePoints": 21
     },
@@ -224,7 +224,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 11,
-      "tablePosition": 19,
+      "tablePosition": 18,
       "elo": 993.17,
       "leagueAveragePoints": 22.42
     },
@@ -238,7 +238,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 11,
-      "tablePosition": 20,
+      "tablePosition": 18,
       "elo": 984.85,
       "leagueAveragePoints": 23.89
     },
@@ -252,7 +252,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 14,
-      "tablePosition": 19,
+      "tablePosition": 18,
       "elo": 994.11,
       "leagueAveragePoints": 25.26
     },
@@ -280,7 +280,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 18,
-      "tablePosition": 18,
+      "tablePosition": 17,
       "elo": 1003.9,
       "leagueAveragePoints": 28
     },
