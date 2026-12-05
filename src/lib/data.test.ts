@@ -163,4 +163,52 @@ describe("buildHomeAwayStats & buildRollingFormRows", () => {
     assert.equal(rows[4]!.y2026, 10);
     assert.equal(rows[5]!.y2026, 8);
   });
+
+  it("orders Elo deltas, rolling form, and X-Ray chronologically when rounds are postponed", () => {
+    // Mirrors the real 2026 postponed R21 case:
+    // R17 (May 23, W), R18 (May 30, L), R19 (Jul 17, L), R20 (Jul 26, D, elo 998.6),
+    // R22 (Aug 08, W, elo 1008.9), R21 postponed to Sep 16 (L, elo 969.73)
+    const rounds: RoundEntry[] = [
+      makeRound(17, "W", { date: "2026-05-23", elo: 1015.38 }),
+      makeRound(18, "L", { date: "2026-05-30", elo: 1005.49 }),
+      makeRound(19, "L", { date: "2026-07-17", elo: 996.01 }),
+      makeRound(20, "D", { date: "2026-07-26", elo: 998.6 }),
+      makeRound(21, "L", { date: "2026-09-16", elo: 969.73 }),
+      makeRound(22, "W", { date: "2026-08-08", elo: 1008.9 }),
+    ];
+    const season: SeasonData = {
+      year: 2026,
+      team: "Grêmio",
+      rounds,
+      summary: {
+        played: 6,
+        wins: 2,
+        draws: 1,
+        losses: 3,
+        goalsFor: 5,
+        goalsAgainst: 7,
+        points: 7,
+        finalPosition: null,
+        pointsPercentage: 38.9,
+        averageElo: 999,
+        eloCovered: 6,
+        finalElo: 969.73,
+      },
+    };
+
+    // R22 happened right after R20 -> +10.30 (not +39.17 vs postponed R21)
+    assert.equal(eloDeltaAtRound(season, 22), 10.3);
+
+    // Rolling form for R22 uses [R17, R18, R19, R20, R22] = 3+0+0+1+3 = 7
+    const formRows = buildRollingFormRows([season], 5);
+    assert.equal(formRows[21]!.y2026, 7);
+    // Rolling form for postponed R21 uses [R18, R19, R20, R22, R21] = 0+0+1+3+0 = 4
+    assert.equal(formRows[20]!.y2026, 4);
+
+    // X-Ray lastMatch should be the chronologically latest match (postponed R21 on Sep 16)
+    const xray = buildCampaignXRay([season], 2026);
+    assert.equal(xray.mode, "active");
+    assert.equal(xray.lastMatch.round, 21);
+    assert.equal(xray.recentForm.points, 4);
+  });
 });

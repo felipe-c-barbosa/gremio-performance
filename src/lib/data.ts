@@ -73,17 +73,32 @@ export function roundEntryAt(
   return season?.rounds.find((r) => r.round === round) ?? null;
 }
 
+/**
+ * Ordena partidas em ordem cronológica real (data ISO, com número da rodada como desempate),
+ * espelhando a ordem usada pelo motor de Elo (`buildGremioEloByRound`).
+ */
+export function sortRoundsChronologically(
+  rounds: readonly RoundEntry[]
+): RoundEntry[] {
+  return [...rounds].sort((a, b) => {
+    const d = a.date.localeCompare(b.date);
+    if (d !== 0) return d;
+    return a.round - b.round;
+  });
+}
+
 export function eloDeltaAtRound(
   season: SeasonData | undefined,
   round: number
 ): number | null {
   if (!season) return null;
-  const idx = season.rounds.findIndex((r) => r.round === round);
+  const chrono = sortRoundsChronologically(season.rounds);
+  const idx = chrono.findIndex((r) => r.round === round);
   if (idx < 0) return null;
-  const cur = season.rounds[idx]!;
+  const cur = chrono[idx]!;
   if (typeof cur.elo !== "number") return null;
   for (let i = idx - 1; i >= 0; i--) {
-    const prev = season.rounds[i]!;
+    const prev = chrono[i]!;
     if (typeof prev.elo === "number") {
       return Math.round((cur.elo - prev.elo) * 100) / 100;
     }
@@ -472,10 +487,11 @@ export function buildCampaignXRay(
 
   const currentRound = latestRoundOfSeason(current);
   const currentSnap = sliceSeasonThroughRound(current, currentRound);
-  const lastEntry = current.rounds.at(-1)!;
+  const chrono = sortRoundsChronologically(current.rounds);
+  const lastEntry = chrono.at(-1)!;
   const eloDelta = eloDeltaAtRound(current, lastEntry.round);
 
-  const recentRounds = current.rounds.slice(-5);
+  const recentRounds = chrono.slice(-5);
   const recentPts = recentRounds.reduce((s, r) => s + r.pointsGained, 0);
   const recentMax = recentRounds.length * 3;
   const recentPct =
@@ -618,7 +634,7 @@ export function buildRollingFormRows(
 ): RollingFormRow[] {
   const byYear = new Map<number, Map<number, number>>();
   for (const season of seasons) {
-    const sorted = [...season.rounds].sort((a, b) => a.round - b.round);
+    const sorted = sortRoundsChronologically(season.rounds);
     const formMap = new Map<number, number>();
     for (let i = 0; i < sorted.length; i++) {
       if (i + 1 < windowSize) continue;
