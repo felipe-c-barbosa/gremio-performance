@@ -2,11 +2,14 @@ import path from "node:path";
 import { readFileSync, existsSync } from "node:fs";
 import * as cheerio from "cheerio";
 import api from "campeonato-brasileiro-api";
+import { CURRENT_SEASON_YEAR } from "../src/lib/seasons.config";
 import {
   writeSeasonJson,
   parseOpenFootballSerieA,
   buildSeasonFromMatches,
+  createEmptySeason,
   fetchSerieAText,
+  isGremio,
   OPENFOOTBALL_SERIE_A_BASE,
   type ParsedMatch,
 } from "./lib/openfootballBrazil";
@@ -17,6 +20,7 @@ import { mergeGeRoundsIntoSeason } from "./lib/seasonMerge";
 import {
   collectSupplementalEloMatches,
   fillLeagueAverageFromGeTable,
+  geSeasonMatchesYear,
   openFootballScoredMatchdays,
 } from "./lib/geEnrichment";
 import {
@@ -27,16 +31,38 @@ import type { RoundEntry, SeasonData } from "../src/lib/types";
 import { seasonDataSchema } from "../src/lib/types";
 
 const ROOT = path.join(__dirname, "..");
-const OUT = path.join(ROOT, "data", "2026.json");
 
-function isGremioName(name: string | null | undefined): boolean {
-  if (!name) return false;
-  const n = name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-  return n.includes("gremio") || n.includes("grêmio");
+function resolveTargetYear(): number {
+  const cliArg = process.argv.find((a) => a.startsWith("--year="));
+  const raw = cliArg?.split("=")[1] ?? process.env.SEASON_YEAR;
+  if (raw) {
+    const parsed = Number(raw);
+    if (Number.isInteger(parsed) && parsed >= 2000 && parsed <= 2100) {
+      return parsed;
+    }
+    throw new Error(`Invalid target season year: ${raw}`);
+  }
+  return CURRENT_SEASON_YEAR;
 }
+
+const TARGET_YEAR = resolveTargetYear();
+const OUT = path.join(ROOT, "data", `${TARGET_YEAR}.json`);
+
+type GeCompetitionResult = Awaited<ReturnType<typeof api.getCompetition>>;
+
+type GeCompetitionSnapshot = {
+  seasonMatchesTarget: boolean;
+  detectedSeason: string | number | null;
+  exposedRound: number;
+  resourceId: string | null;
+  phaseSlug: string | null;
+  matches: {
+    status: string;
+    scoreHome: number | null;
+    scoreAway: number | null;
+  }[];
+  tableEntries: { name: string; points: number; position?: number }[];
+};
 
 function loadExisting(): SeasonData | null {
   if (!existsSync(OUT)) return null;
@@ -48,15 +74,57 @@ function loadExisting(): SeasonData | null {
   }
 }
 
-/** Merge finished Grêmio matches from GE (current payload) into existing season. */
-async function buildFromGloboMerge(
+function geSourceIds(comp: GeCompetitionResult): {
+  resourceId: string | null;
+  phaseSlug: string | null;
+} {
+  const src = comp.competition?.source as
+    | { resourceId?: string | null; tUUID?: string | null }
+    | undefined;
+  return {
+    resourceId: src?.resourceId ?? src?.tUUID ?? null,
+    phaseSlug: comp.competition?.phase?.slug ?? null,
+  };
+}
+
+function extractGeSnapshot(comp: GeCompetitionResult): GeCompetitionSnapshot {
+  const exposedRound = comp.rounds?.[0]?.number ?? 0;
+  const { resourceId, phaseSlug } = geSourceIds(comp);
+  const detectedSeason = comp.competition?.season ?? null;
+  const seasonMatchesTarget = geSeasonMatchesYear(TARGET_YEAR, {
+    season: detectedSeason,
+    phaseSlug,
+  });
+  const matches = (comp.matches ?? []).map((m) => ({
+    status: m.status ?? "",
+    scoreHome: m.score?.home ?? null,
+    scoreAway: m.score?.away ?? null,
+  }));
+  const tableEntries = (comp.tables?.[0]?.entries ?? []).map((e) => ({
+    name: e.team?.name ?? "",
+    points: e.points ?? 0,
+    position: typeof e.position === "number" ? e.position : undefined,
+  }));
+  return {
+    seasonMatchesTarget,
+    detectedSeason,
+    exposedRound,
+    resourceId,
+    phaseSlug,
+    matches,
+    tableEntries,
+  };
+}
+
+/** Merge finished Grêmio matches from a pre-fetched GE payload into existing season. */
+function buildFromGloboComp(
+  comp: GeCompetitionResult,
   existing: SeasonData | null,
-  options?: { html?: string }
-): Promise<SeasonData> {
-  const comp = await api.getCompetition("a", options?.html ? { html: options.html } : {});
+  sourceLabel = "ge.globo.com (campeonato-brasileiro-api merge)"
+): SeasonData {
   const matches = comp.matches ?? [];
   const tables = comp.tables?.[0]?.entries ?? [];
-  const gremioStanding = tables.find((e) => isGremioName(e.team?.name));
+  const gremioStanding = tables.find((e) => isGremio(e.team?.name ?? ""));
   const tablePos = gremioStanding?.position ?? 10;
 
   const byRound = new Map<number, RoundEntry>();
@@ -74,8 +142,8 @@ async function buildFromGloboMerge(
 
     const home = m.homeTeam?.name ?? "";
     const away = m.awayTeam?.name ?? "";
-    const gHome = isGremioName(home);
-    const gAway = isGremioName(away);
+    const gHome = isGremio(home);
+    const gAway = isGremio(away);
     if (!gHome && !gAway) continue;
 
     const scoreFor = gHome ? m.score.home : m.score.away;
@@ -136,10 +204,10 @@ async function buildFromGloboMerge(
 
   return finalizeSeasonWithElo(
     seasonDataSchema.parse({
-      year: 2026,
+      year: TARGET_YEAR,
       team: "Grêmio",
       updatedAt: new Date().toISOString(),
-      source: "ge.globo.com (campeonato-brasileiro-api merge)",
+      source: sourceLabel,
       rounds,
       summary: {
         played,
@@ -149,67 +217,30 @@ async function buildFromGloboMerge(
         goalsFor,
         goalsAgainst,
         points,
-        finalPosition: null,
+        finalPosition: played >= 38 ? tablePos : null,
         pointsPercentage,
       },
     })
   );
 }
 
-async function tryFetchGeSeason(
-  existing: SeasonData | null
-): Promise<SeasonData | null> {
-  try {
-    return await buildFromGloboMerge(existing);
-  } catch (e) {
-    console.warn("GE API preview failed:", (e as Error).message);
-    return null;
-  }
-}
-
-type GeCompetitionSnapshot = {
-  exposedRound: number;
-  resourceId: string | null;
-  phaseSlug: string | null;
-  matches: {
-    status: string;
-    scoreHome: number | null;
-    scoreAway: number | null;
-  }[];
-  tableEntries: { name: string; points: number }[];
-};
-
-function geSourceIds(comp: {
-  competition?: {
-    source?: { resourceId?: string | null; tUUID?: string | null };
-    phase?: { slug?: string | null };
-  };
-}): { resourceId: string | null; phaseSlug: string | null } {
-  const src = comp.competition?.source;
-  return {
-    resourceId: src?.resourceId ?? src?.tUUID ?? null,
-    phaseSlug: comp.competition?.phase?.slug ?? null,
-  };
-}
-
-async function fetchGeCompetitionSnapshot(): Promise<GeCompetitionSnapshot | null> {
+async function fetchGeCompetitionOnce(): Promise<{
+  comp: GeCompetitionResult | null;
+  snapshot: GeCompetitionSnapshot | null;
+}> {
   try {
     const comp = await api.getCompetition("a", {});
-    const exposedRound = comp.rounds?.[0]?.number ?? 0;
-    const { resourceId, phaseSlug } = geSourceIds(comp);
-    const matches = (comp.matches ?? []).map((m) => ({
-      status: m.status ?? "",
-      scoreHome: m.score?.home ?? null,
-      scoreAway: m.score?.away ?? null,
-    }));
-    const tableEntries = (comp.tables?.[0]?.entries ?? []).map((e) => ({
-      name: e.team?.name ?? "",
-      points: e.points ?? 0,
-    }));
-    return { exposedRound, resourceId, phaseSlug, matches, tableEntries };
+    const snapshot = extractGeSnapshot(comp);
+    if (!snapshot.seasonMatchesTarget) {
+      console.log(
+        `GE está exibindo temporada "${snapshot.detectedSeason ?? snapshot.phaseSlug ?? "desconhecida"}" (alvo: ${TARGET_YEAR}) — ignorando payload do GE.`
+      );
+      return { comp: null, snapshot };
+    }
+    return { comp, snapshot };
   } catch (e) {
-    console.warn("GE competition snapshot failed:", (e as Error).message);
-    return null;
+    console.warn("GE competition fetch failed:", (e as Error).message);
+    return { comp: null, snapshot: null };
   }
 }
 
@@ -222,7 +253,7 @@ function ofTeamNames(matches: ParsedMatch[]): string[] {
   return [...names];
 }
 
-async function persist2026(
+async function persistSeason(
   data: SeasonData,
   label: string,
   options?: {
@@ -240,7 +271,7 @@ async function persist2026(
     collectSupplementalEloMatches(season, ofDays, ofNames)
   );
 
-  if (options?.geSnapshot) {
+  if (options?.geSnapshot?.seasonMatchesTarget) {
     season = fillLeagueAverageFromGeTable(season, {
       tableEntries: options.geSnapshot.tableEntries,
       exposedRound: options.geSnapshot.exposedRound,
@@ -248,7 +279,7 @@ async function persist2026(
     });
   }
 
-  const eloMap = await buildGremioEloByRound(2026, {
+  const eloMap = await buildGremioEloByRound(TARGET_YEAR, {
     supplementalMatches: supplemental,
   });
   const filled = fillEloForSeason(season, eloMap);
@@ -263,7 +294,12 @@ async function loadGeBackfill(
   ofMatches: ParsedMatch[],
   geSnapshot: GeCompetitionSnapshot | null
 ): Promise<ParsedMatch[]> {
-  if (!geSnapshot?.resourceId || !geSnapshot.phaseSlug || geSnapshot.exposedRound < 1) {
+  if (
+    !geSnapshot?.seasonMatchesTarget ||
+    !geSnapshot.resourceId ||
+    !geSnapshot.phaseSlug ||
+    geSnapshot.exposedRound < 1
+  ) {
     return [];
   }
   try {
@@ -289,27 +325,27 @@ async function loadGeBackfill(
 async function main() {
   const updatedAt = new Date().toISOString();
   const prev = loadExisting();
-  const gePreview = await tryFetchGeSeason(prev);
-  const geSnapshot = await fetchGeCompetitionSnapshot();
+  const { comp: geComp, snapshot: geSnapshot } = await fetchGeCompetitionOnce();
+  const gePreview = geComp ? buildFromGloboComp(geComp, prev) : null;
 
   try {
-    const txt = await fetchSerieAText(2026);
-    const matches = parseOpenFootballSerieA(txt, 2026);
+    const txt = await fetchSerieAText(TARGET_YEAR);
+    const matches = parseOpenFootballSerieA(txt, TARGET_YEAR);
     if (matches.length > 0) {
       const geBackfill = await loadGeBackfill(matches, geSnapshot);
       const combined = mergeMatchesPreferExisting(matches, geBackfill);
-      let data = buildSeasonFromMatches(2026, combined, {
+      let data = buildSeasonFromMatches(TARGET_YEAR, combined, {
         updatedAt,
         source:
           geBackfill.length > 0
-            ? `${OPENFOOTBALL_SERIE_A_BASE}/2026_br1.txt + ge.globo.com (jogos API)`
-            : `${OPENFOOTBALL_SERIE_A_BASE}/2026_br1.txt`,
+            ? `${OPENFOOTBALL_SERIE_A_BASE}/${TARGET_YEAR}_br1.txt + ge.globo.com (jogos API)`
+            : `${OPENFOOTBALL_SERIE_A_BASE}/${TARGET_YEAR}_br1.txt`,
         previousSeason: prev,
       });
       if (gePreview) {
         data = mergeGeRoundsIntoSeason(data, gePreview);
       }
-      await persist2026(
+      await persistSeason(
         data,
         geBackfill.length > 0 ? "OpenFootball + GE jogos" : "OpenFootball",
         {
@@ -321,54 +357,75 @@ async function main() {
       return;
     }
     console.warn(
-      "OpenFootball 2026: TXT fetched but parsed 0 matches (check format changes)."
+      `OpenFootball ${TARGET_YEAR}: TXT fetched but parsed 0 matches (pré-temporada ou mudança de formato).`
     );
   } catch (e) {
-    console.warn("OpenFootball 2026 unavailable:", (e as Error).message);
+    console.warn(`OpenFootball ${TARGET_YEAR} unavailable:`, (e as Error).message);
   }
 
-  try {
-    const geBackfill = await loadGeBackfill([], geSnapshot);
-    if (geBackfill.length > 0) {
-      const data = buildSeasonFromMatches(2026, geBackfill, {
-        updatedAt,
-        source: "ge.globo.com (jogos API)",
-        previousSeason: prev,
-      });
-      await persist2026(data, "GE jogos API", {
-        geSnapshot,
-        supplementalMatches: geBackfill,
-      });
+  if (geSnapshot?.seasonMatchesTarget) {
+    try {
+      const geBackfill = await loadGeBackfill([], geSnapshot);
+      if (geBackfill.length > 0) {
+        const data = buildSeasonFromMatches(TARGET_YEAR, geBackfill, {
+          updatedAt,
+          source: "ge.globo.com (jogos API)",
+          previousSeason: prev,
+        });
+        await persistSeason(data, "GE jogos API", {
+          geSnapshot,
+          supplementalMatches: geBackfill,
+        });
+        return;
+      }
+    } catch (e) {
+      console.warn("GE jogos API season failed:", (e as Error).message);
+    }
+
+    if (gePreview) {
+      await persistSeason(gePreview, "GE API merge", { geSnapshot });
       return;
     }
-  } catch (e) {
-    console.warn("GE jogos API season failed:", (e as Error).message);
-  }
 
-  try {
-    const data = gePreview ?? (await buildFromGloboMerge(prev));
-    await persist2026(data, "GE API merge", { geSnapshot });
-    return;
-  } catch (e) {
-    console.warn("GE API merge failed:", (e as Error).message);
-  }
-
-  try {
-    const url = "https://ge.globo.com/futebol/brasileirao-serie-a/";
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`GE fetch ${res.status}`);
-    const html = await res.text();
-    const $ = cheerio.load(html);
-    if (!$("#scriptReact").length) {
-      throw new Error("GE page missing #scriptReact");
+    try {
+      const url = "https://ge.globo.com/futebol/brasileirao-serie-a/";
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`GE fetch ${res.status}`);
+      const html = await res.text();
+      const $ = cheerio.load(html);
+      if (!$("#scriptReact").length) {
+        throw new Error("GE page missing #scriptReact");
+      }
+      const comp = await api.getCompetition("a", { html });
+      const snap = extractGeSnapshot(comp);
+      if (snap.seasonMatchesTarget) {
+        const data = buildFromGloboComp(
+          comp,
+          prev,
+          "ge.globo.com (cheerio check + campeonato-brasileiro-api)"
+        );
+        await persistSeason(data, "GE fetch", { geSnapshot: snap });
+        return;
+      }
+    } catch (e) {
+      console.error("GE HTML fallback failed:", e);
     }
-    const data = await buildFromGloboMerge(prev, { html });
-    data.source = "ge.globo.com (cheerio check + campeonato-brasileiro-api)";
-    await persist2026(data, "GE fetch", { geSnapshot });
-  } catch (e) {
-    console.error("All update strategies failed:", e);
-    process.exit(1);
   }
+
+  // Pré-temporada: nenhuma fonte tem jogos da temporada alvo ainda.
+  if (geSnapshot && !geSnapshot.seasonMatchesTarget) {
+    const out = prev ?? createEmptySeason(TARGET_YEAR, { updatedAt });
+    if (!prev) {
+      writeSeasonJson(OUT, out);
+    }
+    console.log(
+      `Pré-temporada ${TARGET_YEAR}: mantendo ${OUT} sem alterações (${out.rounds.length} rounds).`
+    );
+    return;
+  }
+
+  console.error(`All update strategies failed for ${TARGET_YEAR}.`);
+  process.exit(1);
 }
 
 main().catch((e) => {

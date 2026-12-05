@@ -1,4 +1,5 @@
 import path from "node:path";
+import { HISTORICAL_YEARS } from "../src/lib/seasons.config";
 import {
   buildSeasonFromOpenFootball,
   writeSeasonJson,
@@ -9,7 +10,7 @@ import { finalizeSeasonWithElo } from "./lib/eloMerge";
 
 const ROOT = path.join(__dirname, "..");
 const DATA = path.join(ROOT, "data");
-const YEARS = [2020, 2021, 2023, 2024, 2025] as const;
+const YEARS = [...HISTORICAL_YEARS].sort((a, b) => a - b);
 
 async function main() {
   const throughYear = Math.max(...YEARS);

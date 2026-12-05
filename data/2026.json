@@ -1,7 +1,7 @@
 {
   "year": 2026,
   "team": "Grêmio",
-  "updatedAt": "2026-12-04T21:22:50.051Z",
+  "updatedAt": "2026-12-05T22:59:09.538Z",
   "source": "https://raw.githubusercontent.com/openfootball/south-america/master/brazil/2026_br1.txt + ge.globo.com (jogos API)",
   "rounds": [
     {
@@ -196,7 +196,7 @@
       "result": "D",
       "pointsGained": 1,
       "accumulatedPoints": 17,
-      "tablePosition": 13,
+      "tablePosition": 14,
       "elo": 1009.92,
       "leagueAveragePoints": 19.21
     },
@@ -238,7 +238,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 21,
-      "tablePosition": 13,
+      "tablePosition": 14,
       "elo": 1015.38,
       "leagueAveragePoints": 23.26
     },
@@ -336,7 +336,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 25,
-      "tablePosition": 16,
+      "tablePosition": 15,
       "elo": 989.82,
       "leagueAveragePoints": 32.95
     },
@@ -378,7 +378,7 @@
       "result": "L",
       "pointsGained": 0,
       "accumulatedPoints": 28,
-      "tablePosition": 18,
+      "tablePosition": 17,
       "elo": 977.32,
       "leagueAveragePoints": 37.21
     },
@@ -532,7 +532,7 @@
       "result": "W",
       "pointsGained": 3,
       "accumulatedPoints": 44,
-      "tablePosition": 14,
+      "tablePosition": 16,
       "elo": 1000.35,
       "leagueAveragePoints": 52.42
     }
@@ -545,7 +545,7 @@
     "goalsFor": 42,
     "goalsAgainst": 50,
     "points": 44,
-    "finalPosition": 14,
+    "finalPosition": 16,
     "pointsPercentage": 38.6,
     "averageElo": 999.2,
     "eloCovered": 38,

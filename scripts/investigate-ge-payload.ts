@@ -1,25 +1,11 @@
-import api from "campeonato-brasileiro-api";
+import api, { type GeMatch } from "campeonato-brasileiro-api";
+import { isGremio as isGremioName } from "./lib/openfootballBrazil";
 
 function isGremio(name: string | null | undefined): boolean {
-  if (!name) return false;
-  const n = name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-  return n.includes("gremio") || n.includes("grêmio");
+  return name ? isGremioName(name) : false;
 }
 
-function summarizeMatch(m: {
-  round: number | null;
-  homeTeam: { name: string | null };
-  awayTeam: { name: string | null };
-  score: { home: number | null; away: number | null };
-  status: string;
-  statusCode: string | null;
-  started: boolean;
-  date: string | null;
-  time: string | null;
-}) {
+function summarizeMatch(m: GeMatch) {
   return {
     round: m.round,
     home: m.homeTeam?.name,
@@ -67,7 +53,7 @@ for (const m of comp.matches ?? []) {
 console.log("\n=== TODOS OS JOGOS DA RODADA ATUAL (resumo) ===");
 for (const m of comp.matches ?? []) {
   console.log(
-    `R${m.round} ${m.status}/${m.statusCode} ${m.homeTeam?.name} ${m.score.home ?? "?"}-${m.score.away ?? "?"} ${m.awayTeam?.name}`
+    `R${m.round} ${m.status}/${m.statusCode} ${m.homeTeam?.name} ${m.score?.home ?? "?"}-${m.score?.away ?? "?"} ${m.awayTeam?.name}`
   );
 }
 

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { HISTORICAL_YEARS } from "../src/lib/seasons.config";
 import { seasonDataSchema } from "../src/lib/types";
 import type { SeasonData } from "../src/lib/types";
 import { fillEloForSeason } from "./lib/fillElo";
@@ -10,7 +11,7 @@ import { buildGremioEloByRound } from "./lib/eloHistory";
 const ROOT = path.join(__dirname, "..");
 const DATA = path.join(ROOT, "data");
 const CACHE = path.join(ROOT, "cache", "elo");
-const DEFAULT_YEARS = [2020, 2021, 2023, 2024, 2025] as const;
+const DEFAULT_YEARS = [...HISTORICAL_YEARS].sort((a, b) => a - b);
 
 function yearsToSeed(): number[] {
   const raw = process.env.SEED_ELO_YEARS?.trim();

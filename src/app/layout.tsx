@@ -2,6 +2,12 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { getSiteUrl } from "@/lib/site";
+import {
+  CURRENT_SEASON_YEAR,
+  FIRST_COMPARISON_YEAR,
+  LAST_COMPARISON_YEAR,
+  formatHistoricalYearsList,
+} from "@/lib/seasons.config";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,9 +21,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: "Grêmio no Brasileirão | Comparativo 2020–2026",
-  description:
-    "Dashboard comparando a campanha do Grêmio no Brasileirão 2026 com 2020, 2021, 2023, 2024 e 2025.",
+  title: `Grêmio no Brasileirão | Comparativo ${FIRST_COMPARISON_YEAR}–${LAST_COMPARISON_YEAR}`,
+  description: `Dashboard comparando a campanha do Grêmio no Brasileirão ${CURRENT_SEASON_YEAR} com ${formatHistoricalYearsList()}.`,
 };
 
 export default function RootLayout({

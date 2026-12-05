@@ -159,6 +159,7 @@ type TeamRow = {
 function sortTable(rows: TeamRow[]): TeamRow[] {
   return [...rows].sort((a, b) => {
     if (b.p !== a.p) return b.p - a.p;
+    if (b.w !== a.w) return b.w - a.w;
     const gdA = a.gf - a.ga;
     const gdB = b.gf - b.ga;
     if (gdB !== gdA) return gdB - gdA;
@@ -335,6 +336,30 @@ export async function buildSeasonFromOpenFootball(
   return buildSeasonFromMatches(year, matches, {
     ...options,
     source: options?.source ?? source,
+  });
+}
+
+export function createEmptySeason(
+  year: number,
+  options?: { updatedAt?: string; source?: string }
+): SeasonData {
+  return finalizeSeasonWithElo({
+    year,
+    team: "Grêmio",
+    ...(options?.updatedAt ? { updatedAt: options.updatedAt } : {}),
+    source: options?.source ?? "pre-season",
+    rounds: [],
+    summary: {
+      played: 0,
+      wins: 0,
+      draws: 0,
+      losses: 0,
+      goalsFor: 0,
+      goalsAgainst: 0,
+      points: 0,
+      finalPosition: null,
+      pointsPercentage: 0,
+    },
   });
 }
 
