@@ -116,14 +116,22 @@ describe("sliceSeasonThroughRound", () => {
 });
 
 describe("buildCampaignXRay", () => {
-  it("returns pre-season summary when current season has 0 rounds", () => {
+  it("returns pre-season summary with median and mean when current season has 0 rounds", () => {
     const s2027 = makeSeason(2027, []);
-    const s2026 = makeSeason(2026, ["W", "D", "L"]);
-    const s2023 = makeSeason(2023, ["W", "W", "W"]);
-    const xray = buildCampaignXRay([s2027, s2026, s2023], 2027);
-    assert.equal(xray.mode, "pre-season");
-    assert.equal(xray.lastCompleted?.year, 2026);
-    assert.equal(xray.bestHistorical?.year, 2023);
+    const s2026 = makeSeason(2026, ["W", "D", "L"]); // 4 pts
+    const s2025 = makeSeason(2025, ["W", "D", "D"]); // 5 pts
+    const s2023 = makeSeason(2023, ["W", "W", "W"]); // 9 pts
+    const xrayOdd = buildCampaignXRay([s2027, s2026, s2025, s2023], 2027);
+    assert.equal(xrayOdd.mode, "pre-season");
+    assert.equal(xrayOdd.lastCompleted?.year, 2026);
+    assert.equal(xrayOdd.bestHistorical?.year, 2023);
+    assert.equal(xrayOdd.historicalMedianPoints, 5);
+    assert.equal(xrayOdd.historicalAvgPoints, 6);
+
+    // Even count: [4, 9] -> median 6.5
+    const xrayEven = buildCampaignXRay([s2027, s2026, s2023], 2027);
+    assert.equal(xrayEven.mode, "pre-season");
+    assert.equal(xrayEven.historicalMedianPoints, 6.5);
   });
 
   it("returns active campaign metrics, rank, and projection when current season has games", () => {

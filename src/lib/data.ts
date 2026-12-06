@@ -421,6 +421,7 @@ export type PreSeasonXRay = {
   lastCompleted: SeasonSnapshot | null;
   bestHistorical: SeasonSnapshot | null;
   worstHistorical: SeasonSnapshot | null;
+  historicalMedianPoints: number | null;
   historicalAvgPoints: number | null;
 };
 
@@ -468,6 +469,17 @@ export function buildCampaignXRay(
       .map((s) => sliceSeasonThroughRound(s, null));
     const sortedByYear = [...completed].sort((a, b) => b.year - a.year);
     const sortedByPts = [...completed].sort((a, b) => b.points - a.points);
+    const sortedPtsAsc = [...completed]
+      .map((c) => c.points)
+      .sort((a, b) => a - b);
+    const mid = Math.floor(sortedPtsAsc.length / 2);
+    const medianPts =
+      sortedPtsAsc.length === 0
+        ? null
+        : sortedPtsAsc.length % 2 === 1
+          ? sortedPtsAsc[mid]!
+          : Math.round(((sortedPtsAsc[mid - 1]! + sortedPtsAsc[mid]!) / 2) * 10) /
+            10;
     const avgPts =
       completed.length > 0
         ? Math.round(
@@ -481,6 +493,7 @@ export function buildCampaignXRay(
       lastCompleted: sortedByYear[0] ?? null,
       bestHistorical: sortedByPts[0] ?? null,
       worstHistorical: sortedByPts.at(-1) ?? null,
+      historicalMedianPoints: medianPts,
       historicalAvgPoints: avgPts,
     };
   }

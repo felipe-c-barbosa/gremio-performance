@@ -59,15 +59,22 @@ export function CampaignXRay({ xray }: Props) {
                 </p>
               </div>
             )}
-            {xray.historicalAvgPoints != null && (
+            {xray.historicalMedianPoints != null && (
               <div className="col-span-2 rounded-xl border border-white/10 bg-zinc-950/80 px-3.5 py-2.5 sm:col-span-1">
                 <p className="text-[11px] uppercase tracking-wide text-zinc-500">
-                  Média histórica
+                  Mediana histórica
                 </p>
                 <p className="mt-1 font-mono text-lg font-bold text-zinc-100">
-                  {xray.historicalAvgPoints.toFixed(1)}
+                  {Number.isInteger(xray.historicalMedianPoints)
+                    ? xray.historicalMedianPoints
+                    : xray.historicalMedianPoints.toFixed(1)}{" "}
+                  pts
                 </p>
-                <p className="text-xs text-zinc-400">pts / temporada</p>
+                <p className="text-xs text-zinc-400">
+                  {xray.historicalAvgPoints != null
+                    ? `média ${xray.historicalAvgPoints.toFixed(1)} pts`
+                    : "pts / temporada"}
+                </p>
               </div>
             )}
           </div>
