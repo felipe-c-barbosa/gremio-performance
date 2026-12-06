@@ -21,9 +21,10 @@ export function CampaignXRay({ xray }: Props) {
               Pronto para a estreia do Tricolor em {xray.currentYear}
             </p>
             <p className="max-w-2xl text-sm text-zinc-400">
-              Assim que a 1ª rodada começar, este painel exibirá o último jogo, a
-              forma recente, o ranking do início de campanha e a projeção para 38
-              rodadas — comparando todas as temporadas na mesma rodada.
+              Assim que a 1ª rodada começar, este painel exibirá o último jogo, o
+              momento nos últimos 5 jogos, o ranking do início de campanha e a
+              projeção para 38 rodadas — comparando todas as temporadas na mesma
+              rodada.
             </p>
           </div>
 
@@ -120,10 +121,10 @@ export function CampaignXRay({ xray }: Props) {
           </div>
         </article>
 
-        {/* 2. Forma recente */}
+        {/* 2. Momento nos últimos jogos */}
         <article className="rounded-xl border border-white/10 bg-zinc-900/50 p-4">
           <p className="text-xs text-zinc-400">
-            Forma recente (últimos {recentForm.rounds.length} jogos)
+            Momento (últimos {recentForm.rounds.length} jogos)
           </p>
           <div className="mt-2 flex items-center gap-1.5">
             {recentForm.rounds.map((r) => (

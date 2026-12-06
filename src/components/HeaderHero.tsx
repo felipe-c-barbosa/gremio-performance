@@ -50,7 +50,7 @@ export function HeaderHero({ seasons }: Props) {
       </h1>
 
       <p className="mt-4 max-w-2xl text-base text-zinc-400 sm:text-lg">
-        Pontos, posição na tabela, Elo, mando de campo e forma recente —
+        Pontos, posição na tabela, Elo, mando de campo e momento no campeonato —
         comparando <strong className="text-white">{CURRENT_SEASON_YEAR}</strong>{" "}
         com{" "}
         <strong className="text-zinc-200">{formatHistoricalYearsList()}</strong>

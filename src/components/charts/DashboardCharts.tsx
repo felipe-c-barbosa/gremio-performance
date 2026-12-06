@@ -146,10 +146,11 @@ export function DashboardCharts({
 
         <section className="rounded-2xl border border-white/10 bg-zinc-900/40 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-white sm:text-xl">
-            Forma recente (média móvel de 5 jogos)
+            Momento no campeonato (últimos 5 jogos)
           </h2>
           <p className="mt-1 text-sm text-zinc-500">
-            Pontos conquistados nas últimas 5 partidas (escala de 0 a 15 pts).
+            Pontos conquistados nas últimas 5 partidas disputadas (escala de 0 a
+            15 pts).
           </p>
           <div className="mt-4">
             <RollingFormChart

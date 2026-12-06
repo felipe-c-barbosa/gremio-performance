@@ -165,8 +165,11 @@ export function RollingFormChart({
         </ResponsiveContainer>
       </div>
       <p className="text-xs text-zinc-500">
-        Mede o momento da equipe ao longo do campeonato (soma móvel de 5 partidas,
-        a partir da 5ª rodada).
+        Mede a fase da equipe ao longo do campeonato a partir da 5ª rodada (soma
+        de pontos nos últimos 5 jogos) — é a versão em gráfico do{" "}
+        <em className="text-zinc-400">recent form</em>, comum em sites de
+        estatísticas e nos indicadores de sequência (como{" "}
+        <span className="font-mono text-zinc-400">V E D V V</span>) das tabelas.
       </p>
     </div>
   );
