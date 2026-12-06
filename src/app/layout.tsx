@@ -3,11 +3,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { getSiteUrl } from "@/lib/site";
 import {
-  CURRENT_SEASON_YEAR,
-  FIRST_COMPARISON_YEAR,
-  LAST_COMPARISON_YEAR,
-  formatHistoricalYearsList,
-} from "@/lib/seasons.config";
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  SITE_NAME,
+} from "@/lib/seo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,8 +20,27 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: `Grêmio no Brasileirão | Comparativo ${FIRST_COMPARISON_YEAR}–${LAST_COMPARISON_YEAR}`,
-  description: `Dashboard comparando a campanha do Grêmio no Brasileirão ${CURRENT_SEASON_YEAR} com ${formatHistoricalYearsList()}.`,
+  title: {
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: SITE_NAME,
+    url: "/",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({

@@ -4,10 +4,34 @@
 
 [build.environment]
   NODE_VERSION = "20"
-  # URL canónica: sitemap.xml, robots.txt e metadataBase (Open Graph). Defina no painel Netlify se preferir.
+  # URL canônica (opcional — sem ela, o build usa automaticamente URL / DEPLOY_PRIME_URL da Netlify).
   # NEXT_PUBLIC_SITE_URL = "https://seu-site.netlify.app"
 
 [[headers]]
   for = "/_next/static/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/opengraph-image*"
+  [headers.values]
+    Content-Type = "image/png"
+    Cache-Control = "public, max-age=3600, must-revalidate"
+
+[[headers]]
+  for = "/*/opengraph-image*"
+  [headers.values]
+    Content-Type = "image/png"
+    Cache-Control = "public, max-age=3600, must-revalidate"
+
+[[headers]]
+  for = "/twitter-image*"
+  [headers.values]
+    Content-Type = "image/png"
+    Cache-Control = "public, max-age=3600, must-revalidate"
+
+[[headers]]
+  for = "/*/twitter-image*"
+  [headers.values]
+    Content-Type = "image/png"
+    Cache-Control = "public, max-age=3600, must-revalidate"

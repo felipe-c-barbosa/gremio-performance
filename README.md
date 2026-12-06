@@ -64,7 +64,12 @@ npm run build
 3. Configuração via [`netlify.toml`](netlify.toml):
    - **Build command:** `npm run build`
    - **Publish directory:** `out`
-4. Variável recomendada em produção: **`NEXT_PUBLIC_SITE_URL`** — URL canônica (sem barra final) para `robots.txt`, `sitemap.xml` e `metadataBase`.
+4. Variável opcional em produção: **`NEXT_PUBLIC_SITE_URL`** — URL canônica (sem barra final) para `robots.txt`, `sitemap.xml` e `metadataBase`. Se não definida, o build usa automaticamente `URL` / `DEPLOY_PRIME_URL` injetadas pelo Netlify.
+
+### Open Graph automático (imagens e metadados)
+
+- **Home:** [`src/app/opengraph-image.tsx`](src/app/opengraph-image.tsx) e [`src/app/twitter-image.tsx`](src/app/twitter-image.tsx) geram automaticamente uma imagem PNG `1200×630` em build-time (`force-static`) com os dados reais da temporada atual (pré-temporada ou campanha ativa).
+- **Novas páginas:** exporte `export const metadata = createPageMetadata({ title, description, path })` usando [`src/lib/seo.ts`](src/lib/seo.ts) para gerar automaticamente todas as tags Open Graph, Twitter Card e canonical. Rotas sem imagem própria herdam o `opengraph-image.tsx` da raiz; para gerar uma imagem dedicada, crie um `opengraph-image.tsx` na pasta da rota chamando `renderOgImage(...)` de [`src/lib/og/renderOgImage.tsx`](src/lib/og/renderOgImage.tsx).
 
 ## Atualização automática
 
