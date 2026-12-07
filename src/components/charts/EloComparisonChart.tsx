@@ -128,7 +128,11 @@ export function EloComparisonChart({
   return (
     <div className="space-y-3">
       <div className="h-80 w-full min-w-0 sm:h-96">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          initialDimension={{ width: 640, height: 320 }}
+        >
           <LineChart
             data={sliced}
             margin={{ top: 8, right: 12, left: 0, bottom: 8 }}

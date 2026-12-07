@@ -96,7 +96,11 @@ export function RollingFormChart({
   return (
     <div className="space-y-3">
       <div className="h-72 w-full min-w-0 sm:h-80">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          initialDimension={{ width: 520, height: 288 }}
+        >
           <LineChart
             data={sliced}
             margin={{ top: 8, right: 12, left: 0, bottom: 8 }}
