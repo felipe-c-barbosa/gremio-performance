@@ -10,9 +10,10 @@ import {
 
 type Props = {
   seasons: SeasonData[];
+  postCount?: number;
 };
 
-export function HeaderHero({ seasons }: Props) {
+export function HeaderHero({ seasons, postCount = 0 }: Props) {
   const current = seasons.find((s) => s.year === CURRENT_SEASON_YEAR);
   const currentRound = latestRoundOfSeason(current);
   const isPreSeason = currentRound === 0;
@@ -82,6 +83,19 @@ export function HeaderHero({ seasons }: Props) {
               : "Pré-temporada"}
           </dd>
         </div>
+        {postCount > 0 && (
+          <div className="flex items-end">
+            <a
+              href="#textos"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-zinc-900/70 px-3 py-1 text-xs font-medium text-zinc-200 transition hover:border-[#0E72BC] hover:text-[#7ec8f5]"
+            >
+              <span>
+                Textos no Gremismo ({postCount})
+              </span>
+              <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+        )}
       </dl>
     </header>
   );

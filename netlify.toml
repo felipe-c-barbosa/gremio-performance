@@ -52,3 +52,9 @@
   [headers.values]
     Content-Type = "image/png"
     Cache-Control = "public, max-age=3600, must-revalidate"
+
+[[headers]]
+  for = "/posts/*/card.png"
+  [headers.values]
+    Content-Type = "image/png"
+    Cache-Control = "public, max-age=86400, must-revalidate"

@@ -1,0 +1,44 @@
+name: Sync Substack RSS posts
+
+on:
+  schedule:
+    # Todo domingo 15:00 UTC (12:00 BRT) — pode ser disparado manualmente via workflow_dispatch
+    - cron: "0 15 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-substack-posts
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - run: npm ci
+
+      - run: npm run update:posts
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/posts.json
+          if git diff --cached --quiet; then
+            echo "No new Substack posts"
+            exit 0
+          fi
+          npm test
+          git commit -m "chore(posts): sincroniza textos do Substack"
+          git push

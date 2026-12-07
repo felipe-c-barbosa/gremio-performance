@@ -11,6 +11,7 @@
     "seed:historical": "tsx scripts/seed-historical.ts",
     "seed:elo": "tsx scripts/seed-elo.ts",
     "update:current": "tsx scripts/update-current.ts",
+    "update:posts": "tsx scripts/update-posts.ts",
     "healthcheck:current": "tsx scripts/healthcheck-current.ts",
     "test": "tsx --test scripts/lib/*.test.ts src/lib/*.test.ts"
   },

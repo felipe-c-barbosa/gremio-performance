@@ -125,6 +125,10 @@ export function OgCardTemplate({
             <stop offset="78%" stopColor="#09090b" stopOpacity="0.24" />
             <stop offset="100%" stopColor="#09090b" stopOpacity="0.08" />
           </linearGradient>
+          <linearGradient id="fadeBottomMask" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#09090b" stopOpacity="0" />
+            <stop offset="100%" stopColor="#09090b" stopOpacity="0.9" />
+          </linearGradient>
         </defs>
 
         {/* Base & atmosfera de estádio */}
@@ -193,8 +197,9 @@ export function OgCardTemplate({
           opacity="0.14"
         />
 
-        {/* Véu de contraste para leitura impecável do texto à esquerda + névoa de estádio */}
+        {/* Véu de contraste para leitura impecável do texto à esquerda + rodapé + névoa de estádio */}
         <rect width="1200" height="630" fill="url(#fadeLeftMask)" />
+        <rect x="0" y="510" width="1200" height="120" fill="url(#fadeBottomMask)" />
         <rect width="1200" height="630" fill="url(#stadiumSmoke)" />
 
         {/* Faixa superior tricolor fina (identidade Grêmio) */}
@@ -296,15 +301,20 @@ export function OgCardTemplate({
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: "16px",
-              maxWidth: sparkline.length > 0 ? "710px" : "920px",
+              gap: "18px",
+              maxWidth: sparkline.length > 0 ? "710px" : "880px",
             }}
           >
             <div
               style={{
-                fontSize: "60px",
+                fontSize:
+                  title.length > 62
+                    ? "44px"
+                    : title.length > 42
+                      ? "52px"
+                      : "60px",
                 fontWeight: 700,
-                lineHeight: 1.06,
+                lineHeight: 1.08,
                 letterSpacing: "-0.03em",
                 color: "#ffffff",
                 display: "flex",
@@ -316,7 +326,7 @@ export function OgCardTemplate({
               style={{
                 fontSize: "24px",
                 fontWeight: 400,
-                lineHeight: 1.35,
+                lineHeight: 1.38,
                 color: "#d4d4d8",
                 display: "flex",
               }}

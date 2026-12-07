@@ -73,13 +73,8 @@ npm run build
 
 ## Atualização automática
 
-O workflow [`.github/workflows/update-data.yml`](.github/workflows/update-data.yml) roda **terça e sexta às 10:00 (BRT)** e em **workflow_dispatch** manual:
-
-1. `npm run typecheck`
-2. `npm test`
-3. `npm run update:current`
-4. `npm run healthcheck:current`
-5. Commit e push automático se houver alterações em `data/*.json` (disparando novo build no Netlify).
+- **Brasileirão ([`.github/workflows/update-data.yml`](.github/workflows/update-data.yml)):** roda **terça e sexta às 10:00 (BRT)** e em **workflow_dispatch** manual (`typecheck` → `test` → `update:current` → `healthcheck:current` → commit/push se `data/*.json` mudar).
+- **Textos do Substack ([`.github/workflows/update-posts.yml`](.github/workflows/update-posts.yml)):** roda **todo domingo às 12:00 (BRT)** e em **workflow_dispatch** manual (`npm run update:posts` lê `https://gremismo.substack.com/feed.xml`, atualiza `data/posts.json` apenas quando há novidade e dispara novo build na Netlify que gera automaticamente a capa PNG `1200×630` em `/posts/[slug]/card.png`).
 
 ## Licença dos dados
 

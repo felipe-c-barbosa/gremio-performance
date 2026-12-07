@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type { SeasonData } from "@/lib/types";
+import type { SubstackFeed } from "@/lib/posts";
 import {
   buildCampaignXRay,
   COMPARISON_YEARS,
@@ -16,14 +17,16 @@ import { SeasonSummaryCards } from "./SeasonSummaryCards";
 import { DashboardCharts } from "./charts/DashboardCharts";
 import { SeasonFilterBar } from "./charts/SeasonFilterBar";
 import { CurrentSeasonMatchesTable } from "./CurrentSeasonMatchesTable";
+import { SubstackPostsSection } from "./SubstackPostsSection";
 
 type ViewMode = "through-current" | "first-half" | "second-half" | "full";
 
 type Props = {
   seasons: SeasonData[];
+  feed: SubstackFeed;
 };
 
-export function DashboardWorkspace({ seasons }: Props) {
+export function DashboardWorkspace({ seasons, feed }: Props) {
   const byYear = useMemo(
     () => new Map(seasons.map((s) => [s.year, s])),
     [seasons]
@@ -134,6 +137,8 @@ export function DashboardWorkspace({ seasons }: Props) {
       />
 
       <CurrentSeasonMatchesTable seasons={seasons} />
+
+      <SubstackPostsSection feed={feed} />
 
       <footer className="border-t border-white/5 pt-6 text-center text-xs text-zinc-600">
         Temporadas: {COMPARISON_YEARS.join(", ")} · Dados históricos:{" "}
