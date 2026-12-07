@@ -35,3 +35,20 @@
   [headers.values]
     Content-Type = "image/png"
     Cache-Control = "public, max-age=3600, must-revalidate"
+
+[[headers]]
+  for = "/embed/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors *"
+
+[[headers]]
+  for = "/embed/*/opengraph-image*"
+  [headers.values]
+    Content-Type = "image/png"
+    Cache-Control = "public, max-age=3600, must-revalidate"
+
+[[headers]]
+  for = "/embed/*/twitter-image*"
+  [headers.values]
+    Content-Type = "image/png"
+    Cache-Control = "public, max-age=3600, must-revalidate"

@@ -125,6 +125,8 @@ export function DashboardWorkspace({ seasons }: Props) {
       <DashboardCharts
         seasons={seasons}
         byYear={byYear}
+        viewMode={viewMode}
+        zoomXAxis={zoomXAxis}
         compareRange={compareRange}
         chartRange={chartRange}
         hiddenYears={hiddenYears}
