@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "prebuild": "tsx scripts/update-posts.ts --build",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

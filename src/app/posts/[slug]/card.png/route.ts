@@ -4,8 +4,8 @@ import { renderOgImage } from "@/lib/og/renderOgImage";
 
 export const dynamic = "force-static";
 
-export async function generateStaticParams() {
-  const feed = await loadPostsServer();
+export function generateStaticParams() {
+  const feed = loadPostsServer();
   return feed.posts.map((post) => ({ slug: post.slug }));
 }
 
@@ -14,7 +14,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params;
-  const feed = await loadPostsServer();
+  const feed = loadPostsServer();
   const post = feed.posts.find((p) => p.slug === slug);
 
   if (!post) {
