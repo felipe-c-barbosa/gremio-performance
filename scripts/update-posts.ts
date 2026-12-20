@@ -20,20 +20,26 @@ function loadExisting(): SubstackFeed | null {
   }
 }
 
+/**
+ * Refresh manual do snapshot `data/posts.json` (rodar localmente).
+ * O site em produção busca o feed em build time na Netlify; este script
+ * existe para atualizar o fallback commitado quando quiser.
+ */
 async function main() {
-  const feedUrl = process.env.SUBSTACK_FEED_URL?.trim() || SUBSTACK_FEED_URL;
-  const res = await fetch(feedUrl, {
+  const fetchUrl = process.env.SUBSTACK_FEED_URL?.trim() || SUBSTACK_FEED_URL;
+  const res = await fetch(fetchUrl, {
     headers: {
       accept: "application/rss+xml, application/xml, text/xml",
       "user-agent": "gremio-performance-rss-sync/1.0",
     },
   });
   if (!res.ok) {
-    throw new Error(`Failed to fetch ${feedUrl}: HTTP ${res.status}`);
+    throw new Error(`Failed to fetch ${fetchUrl}: HTTP ${res.status}`);
   }
   const xml = await res.text();
   const next = parseSubstackRss(xml, {
-    feedUrl,
+    // Mantém a URL canônica no JSON mesmo buscando via override/proxy.
+    feedUrl: SUBSTACK_FEED_URL,
     updatedAt: new Date().toISOString(),
   });
 
