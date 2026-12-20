@@ -74,7 +74,7 @@ npm run build
 ## Atualização automática
 
 - **Brasileirão ([`.github/workflows/update-data.yml`](.github/workflows/update-data.yml)):** roda **terça e sexta às 10:00 (BRT)** e em **workflow_dispatch** manual (`typecheck` → `test` → `update:current` → `healthcheck:current` → commit/push se `data/*.json` mudar).
-- **Textos do Substack ([`.github/workflows/update-posts.yml`](.github/workflows/update-posts.yml)):** roda **todo domingo às 12:00 (BRT)** e em **workflow_dispatch** manual (`npm run update:posts` lê `https://gremismo.substack.com/feed.xml`, atualiza `data/posts.json` apenas quando há novidade e dispara novo build na Netlify que gera automaticamente a capa PNG `1200×630` em `/posts/[slug]/card.png`).
+- **Textos do Substack:** o feed `https://gremismo.substack.com/feed.xml` é buscado **em build time na Netlify** (`src/lib/loadPosts.server.ts`), com fallback para o snapshot commitado `data/posts.json` se o fetch falhar (o erro é logado no build). O workflow [`.github/workflows/update-posts.yml`](.github/workflows/update-posts.yml) roda **todo domingo às 12:00 (BRT)** e em **workflow_dispatch** manual, mas só dispara um novo build via build hook da Netlify (secret `NETLIFY_BUILD_HOOK_URL`) — o fetch não roda no GitHub Actions porque o Substack/Cloudflare bloqueia os IPs dos runners com HTTP 403. Para atualizar o snapshot manualmente, rode `npm run update:posts` localmente. O build gera automaticamente a capa PNG `1200×630` em `/posts/[slug]/card.png`.
 
 ## Licença dos dados
 
