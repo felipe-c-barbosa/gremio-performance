@@ -21,6 +21,10 @@ export function createEmptySubstackFeed(): SubstackFeed {
 
 /**
  * Carrega `data/posts.json` em tempo de build (`output: "export"`).
+ *
+ * O feed do Substack é buscado uma única vez no `prebuild`
+ * (`scripts/update-posts.ts --build`), que atualiza este arquivo antes do
+ * `next build`. Assim home e capas PNG leem a mesma lista em todos os workers.
  */
 export function loadPostsServer(): SubstackFeed {
   if (!existsSync(POSTS_PATH)) {

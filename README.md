@@ -74,7 +74,7 @@ npm run build
 ## Atualização automática
 
 - **Brasileirão ([`.github/workflows/update-data.yml`](.github/workflows/update-data.yml)):** roda **terça e sexta às 10:00 (BRT)** e em **workflow_dispatch** manual (`typecheck` → `test` → `update:current` → `healthcheck:current` → commit/push se `data/*.json` mudar).
-- **Textos do Substack ([`.github/workflows/update-posts.yml`](.github/workflows/update-posts.yml)):** roda **todo domingo às 12:00 (BRT)** e em **workflow_dispatch** manual (`npm run update:posts` lê `https://gremismo.substack.com/feed.xml`, atualiza `data/posts.json` apenas quando há novidade e dispara novo build na Netlify que gera automaticamente a capa PNG `1200×630` em `/posts/[slug]/card.png`).
+- **Textos do Substack:** o feed `https://gremismo.substack.com/feed.xml` é buscado **uma vez antes do build na Netlify/CI**, no script `prebuild` (`tsx scripts/update-posts.ts --build`), que atualiza `data/posts.json`; se o fetch falhar, o erro é logado e o build segue com o snapshot commitado. Em builds locais, o `prebuild` reutiliza o snapshot commitado para não sujar `data/posts.json` (`SUBSTACK_FEED_FETCH=on` força o fetch em build local; `SUBSTACK_FEED_FETCH=off` desativa mesmo na Netlify). O workflow [`.github/workflows/update-posts.yml`](.github/workflows/update-posts.yml) roda **todo domingo às 12:00 (BRT)** e em **workflow_dispatch** manual, mas só dispara um novo build via build hook da Netlify (secret `NETLIFY_BUILD_HOOK_URL`) — o fetch não roda no GitHub Actions porque o Substack/Cloudflare bloqueia os IPs dos runners com HTTP 403. Para atualizar o snapshot commitado, rode `npm run update:posts` localmente. O build gera automaticamente a capa PNG `1200×630` em `/posts/[slug]/card.png`.
 
 ## Licença dos dados
 
