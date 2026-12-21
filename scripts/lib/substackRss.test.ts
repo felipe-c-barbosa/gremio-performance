@@ -4,6 +4,7 @@ import {
   estimateReadingTimeMinutes,
   hasFeedContentChanged,
   parseSubstackRss,
+  shouldFetchFeedInBuild,
   slugFromSubstackUrl,
 } from "./substackRss";
 
@@ -79,5 +80,26 @@ describe("substackRss", () => {
       posts: b.posts.slice(0, 1),
     };
     assert.equal(hasFeedContentChanged(a, modified), true);
+  });
+
+  it("rejects non-RSS HTML responses (e.g. challenge/error pages with HTTP 200)", () => {
+    assert.throws(
+      () => parseSubstackRss("<!doctype html><html><body>Just a moment...</body></html>"),
+      /XML RSS inválido/
+    );
+  });
+
+  it("fetches in build mode only on CI/Netlify unless explicitly overridden", () => {
+    assert.equal(shouldFetchFeedInBuild({}).shouldFetch, false);
+    assert.equal(shouldFetchFeedInBuild({ NETLIFY: "true" }).shouldFetch, true);
+    assert.equal(shouldFetchFeedInBuild({ CI: "true" }).shouldFetch, true);
+    assert.equal(
+      shouldFetchFeedInBuild({ NETLIFY: "true", SUBSTACK_FEED_FETCH: "off" }).shouldFetch,
+      false
+    );
+    assert.equal(
+      shouldFetchFeedInBuild({ SUBSTACK_FEED_FETCH: "on" }).shouldFetch,
+      true
+    );
   });
 });

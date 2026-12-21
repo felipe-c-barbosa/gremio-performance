@@ -5,7 +5,11 @@ import {
   SUBSTACK_FEED_URL,
   type SubstackFeed,
 } from "../src/lib/posts";
-import { hasFeedContentChanged, parseSubstackRss } from "./lib/substackRss";
+import {
+  hasFeedContentChanged,
+  parseSubstackRss,
+  shouldFetchFeedInBuild,
+} from "./lib/substackRss";
 
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(ROOT, "data", "posts.json");
@@ -13,11 +17,13 @@ const FETCH_TIMEOUT_MS = 8_000;
 
 /**
  * `--build`: modo usado pelo `prebuild` (npm roda antes de `next build`).
- * Busca o feed uma única vez, antes do Next, e grava `data/posts.json`;
- * home e capas PNG leem esse mesmo arquivo, então todos os workers do build
- * enxergam a mesma lista de posts. Qualquer falha é logada e o build segue
- * com o snapshot commitado (exit 0). Sem `--build` (refresh manual), falha
- * com exit 1 como antes.
+ * Em CI/Netlify (ou com `SUBSTACK_FEED_FETCH=on`), busca o feed uma única vez,
+ * antes do Next, e grava `data/posts.json`; home e capas PNG leem esse mesmo
+ * arquivo, então todos os workers do build enxergam a mesma lista de posts.
+ * Em builds locais, reutiliza o snapshot commitado para não sujar o working
+ * tree nem travar offline. Qualquer falha é logada e o build segue com o
+ * snapshot commitado (exit 0). Sem `--build` (refresh manual), sempre busca
+ * e falha com exit 1 como antes.
  */
 const BUILD_MODE = process.argv.includes("--build");
 
@@ -34,11 +40,18 @@ function loadExisting(): SubstackFeed | null {
 async function main() {
   const prev = loadExisting();
 
-  if (process.env.SUBSTACK_FEED_FETCH?.trim().toLowerCase() === "off") {
-    console.log(
-      `[substack] SUBSTACK_FEED_FETCH=off — usando snapshot data/posts.json (${prev?.posts.length ?? 0} posts).`
-    );
-    return;
+  if (BUILD_MODE) {
+    const decision = shouldFetchFeedInBuild(process.env);
+    if (!decision.shouldFetch) {
+      const hint =
+        decision.reason === "build local"
+          ? " Use SUBSTACK_FEED_FETCH=on para buscar no build ou npm run update:posts para atualizar o snapshot."
+          : "";
+      console.log(
+        `[substack] ${decision.reason} — usando snapshot data/posts.json (${prev?.posts.length ?? 0} posts).${hint}`
+      );
+      return;
+    }
   }
 
   const fetchUrl = process.env.SUBSTACK_FEED_URL?.trim() || SUBSTACK_FEED_URL;

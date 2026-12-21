@@ -1,44 +1,35 @@
 name: Sync Substack RSS posts
 
+# O fetch do feed roda em build time na Netlify via `prebuild`
+# (`scripts/update-posts.ts --build`): o Substack/Cloudflare bloqueia com HTTP
+# 403 os IPs dos runners do GitHub Actions, então este workflow só dispara um
+# novo build via build hook.
+# Requer o secret NETLIFY_BUILD_HOOK_URL (Netlify: Site settings > Build &
+# deploy > Build hooks).
 on:
   schedule:
     # Todo domingo 15:00 UTC (12:00 BRT) — pode ser disparado manualmente via workflow_dispatch
     - cron: "0 15 * * 0"
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: sync-substack-posts
   cancel-in-progress: true
 
 jobs:
-  sync:
+  trigger-netlify-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-
-      - run: npm ci
-
-      - run: npm run update:posts
-
-      - name: Commit and push if changed
+      - name: Trigger Netlify build (fetch do Substack roda no build)
+        env:
+          NETLIFY_BUILD_HOOK_URL: ${{ secrets.NETLIFY_BUILD_HOOK_URL }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/posts.json
-          if git diff --cached --quiet; then
-            echo "No new Substack posts"
-            exit 0
+          if [ -z "$NETLIFY_BUILD_HOOK_URL" ]; then
+            echo "::error::Secret NETLIFY_BUILD_HOOK_URL não configurado. Crie um build hook na Netlify (Site settings > Build & deploy > Build hooks) e adicione a URL como secret NETLIFY_BUILD_HOOK_URL neste repositório (Settings > Secrets and variables > Actions)."
+            exit 1
           fi
-          npm test
-          git commit -m "chore(posts): sincroniza textos do Substack"
-          git push
+          curl -fsS --max-time 30 --retry 2 -X POST -H "Content-Type: application/json" -d '{}' "$NETLIFY_BUILD_HOOK_URL"
+          echo "Build da Netlify disparado; o feed do Gremismo é buscado em build time."

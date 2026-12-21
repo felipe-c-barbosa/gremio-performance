@@ -56,6 +56,9 @@ export function parseSubstackRss(
 ): SubstackFeed {
   const $ = cheerio.load(xml, { xmlMode: true });
   const channel = $("rss > channel").first();
+  if (channel.length === 0) {
+    throw new Error("XML RSS inválido: elemento <rss><channel> não encontrado.");
+  }
 
   const publicationTitle =
     decodeHtmlText(channel.children("title").first().text()) || "Gremismo";
@@ -134,4 +137,32 @@ export function hasFeedContentChanged(
     posts: f.posts,
   });
   return JSON.stringify(strip(prev)) !== JSON.stringify(strip(next));
+}
+
+/**
+ * Decide se o `prebuild` (`scripts/update-posts.ts --build`) deve buscar o RSS
+ * na rede ou reutilizar o snapshot `data/posts.json`.
+ *
+ * - `SUBSTACK_FEED_FETCH=off|false|0`: sempre pula (kill switch inclusive na Netlify)
+ * - `SUBSTACK_FEED_FETCH=on|true|1`: sempre busca (inclusive em build local)
+ * - Padrão sem variável: busca em CI/Netlify e usa snapshot em builds locais
+ *   para não sujar `data/posts.json` no working tree nem travar offline.
+ */
+export function shouldFetchFeedInBuild(
+  env: Record<string, string | undefined>
+): { shouldFetch: boolean; reason: string } {
+  const mode = env.SUBSTACK_FEED_FETCH?.trim().toLowerCase();
+  if (mode === "off" || mode === "false" || mode === "0") {
+    return { shouldFetch: false, reason: `SUBSTACK_FEED_FETCH=${mode}` };
+  }
+  if (mode === "on" || mode === "true" || mode === "1") {
+    return { shouldFetch: true, reason: `SUBSTACK_FEED_FETCH=${mode}` };
+  }
+  if (env.NETLIFY === "true" || env.CI === "true") {
+    return {
+      shouldFetch: true,
+      reason: env.NETLIFY === "true" ? "NETLIFY" : "CI",
+    };
+  }
+  return { shouldFetch: false, reason: "build local" };
 }
